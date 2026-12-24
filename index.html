@@ -1,1 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Placement Studio — Career Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
 
+<body data-theme="cosmic">
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" data-go="home">
+      <span class="logo">
+        <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+          <path d="M5 13L20 5L35 13L20 21Z" fill="none" stroke="white" stroke-width="3"/>
+          <path d="M5 20L20 28L35 20M5 27L20 35L35 27" fill="none" stroke="white" stroke-width="3"/>
+        </svg>
+      </span>
+      <span>Placement <em>Studio</em></span>
+    </button>
+    <div class="top-actions">
+      <span class="access-pill" id="accessPill">Free workspace</span>
+      <button class="icon-button" data-go="settings" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="side-label">WORKSPACE</div>
+      <nav id="navigation">
+        <button data-go="home" class="nav active">⌂ <span>Home</span></button>
+        <button data-go="dashboard" class="nav">▦ <span>Dashboard</span></button>
+        <button data-go="resume" class="nav">▤ <span>Resume Studio</span></button>
+        <button data-go="tracker" class="nav">◫ <span>Job Tracker</span></button>
+        <button data-go="letter" class="nav">✉ <span>Cover Letter</span></button>
+        <div class="side-label">PREMIUM TOOLS</div>
+        <button data-go="resumePro" class="nav">◇ <span>Resume Pro</span></button>
+        <button data-go="career" class="nav">✦ <span>Career Studio</span></button>
+        <button data-go="academy" class="nav">◎ <span>Placement Academy</span></button>
+        <button data-go="pricing" class="nav">♛ <span>Lifetime Plans</span></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="side-label">YOUR WORKSPACE</div>
+        <button class="nav" data-go="settings">⚙ <span>Settings</span></button>
+      </div>
+    </aside>
+
+    <main id="main">
+      <section class="page" id="home">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow"><i class="live-dot"></i> CAREER WORKSPACE</span>
+            <h1>Build your <span class="gradient">career identity.</span></h1>
+            <p class="lead">Your complete placement workspace. Create resumes, manage applications and prepare for interviews — all in one place.</p>
+            <div class="actions">
+              <button class="primary" data-go="resume">Build Resume →</button>
+              <button class="secondary" data-go="pricing">Explore Lifetime Plans</button>
+            </div>
+            <div class="hero-stats">
+              <div><strong>3</strong><small>Free tools</small></div>
+              <div><strong>₹29</strong><small>Starting price</small></div>
+              <div><strong>Lifetime</strong><small>One-time plans</small></div>
+            </div>
+          </div>
+          <div class="hero-stage" aria-hidden="true">
+            <div class="halo"></div>
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="hero-document">
+              <div class="doc-header">
+                <div class="doc-avatar"></div>
+                <div class="doc-name"><b>Alex Morgan</b><small>Software Engineer</small></div>
+              </div>
+              <div class="doc-line wide"></div>
+              <div class="doc-title">PROFILE</div>
+              <div class="doc-line"></div>
+              <div class="doc-line"></div>
+              <div class="doc-line short"></div>
+              <div class="doc-title">EXPERIENCE</div>
+              <div class="doc-line"></div>
+              <div class="doc-line"></div>
+              <div class="doc-line short"></div>
+              <div class="doc-title">SKILLS</div>
+              <div class="doc-tags"><span>Python</span><span>Design</span></div>
+            </div>
+            <div class="floating-chip chip-a">✦ Live Preview</div>
+            <div class="floating-chip chip-b">▤ PDF Export</div>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <div><span class="eyebrow">START HERE</span><h2>Free career tools</h2></div>
+        </div>
+        <div class="tool-grid">
+          <article class="card tool-card">
+            <div class="tool-icon">▤</div>
+            <span class="mini-label">FREE</span>
+            <h3>Resume Builder</h3>
+            <p>Build a professional resume with live preview and PDF printing.</p>
+            <button class="secondary" data-go="resume">Open Builder →</button>
+          </article>
+          <article class="card tool-card">
+            <div class="tool-icon">◫</div>
+            <span class="mini-label">FREE</span>
+            <h3>Job Tracker</h3>
+            <p>Organize your applications, interviews and offers.</p>
+            <button class="secondary" data-go="tracker">Open Tracker →</button>
+          </article>
+          <article class="card tool-card">
+            <div class="tool-icon">✉</div>
+            <span class="mini-label">FREE</span>
+            <h3>Cover Letter</h3>
+            <p>Generate a personalized cover letter for a job application.</p>
+            <button class="secondary" data-go="letter">Create Letter →</button>
+          </article>
+        </div>
+
+        <div class="banner">
+          <div><span class="eyebrow">LIFETIME ACCESS</span><h2>Unlock your complete career toolkit.</h2><p>One-time packages starting at ₹29.</p></div>
+          <button class="primary" data-go="pricing">View Plans →</button>
+        </div>
+      </section>
+
+      <section class="page" id="dashboard" hidden>
+        <div class="page-heading"><span class="eyebrow">OVERVIEW</span><h1>Career Dashboard</h1><p>Your progress and activity in one place.</p></div>
+        <div class="tool-grid" id="dashboardStats"></div>
+        <div class="card">
+          <h3>Workspace progress</h3>
+          <div id="progressList"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" data-go="resume">Resume Studio</button>
+          <button class="secondary" data-go="tracker">Job Tracker</button>
+          <button class="secondary" data-go="academy">Placement Academy</button>
+        </div>
+      </section>
+
+      <section class="page" id="resume" hidden>
+        <div class="page-heading"><span class="eyebrow">FREE TOOL</span><h1>Resume Studio</h1><p>Enter your details and see your resume update live.</p></div>
+        <div class="workspace">
+          <form id="resumeForm" class="card">
+            <h3>Personal details</h3>
+            <label>Full name<input name="name" required placeholder="Full name"></label>
+            <label>Job title<input name="title" placeholder="Software Developer"></label>
+            <label>Email<input name="email" type="email" placeholder="you@example.com"></label>
+            <label>Phone<input name="phone" type="tel" placeholder="Phone number"></label>
+            <label>Location<input name="location" placeholder="City, State"></label>
+            <label>LinkedIn / GitHub<input name="links" placeholder="Profile links"></label>
+            <label>Career summary<textarea name="summary" rows="3"></textarea></label>
+            <label>Education<textarea name="education" rows="3"></textarea></label>
+            <label>Skills<textarea name="skills" rows="3"></textarea></label>
+            <label>Projects<textarea name="projects" rows="4"></textarea></label>
+            <label>Experience<textarea name="experience" rows="3"></textarea></label>
+            <label>Certifications<textarea name="certs" rows="2"></textarea></label>
+            <div class="actions">
+              <button class="primary" type="submit">Save Draft</button>
+              <button class="secondary" type="button" id="clearResume">Clear</button>
+            </div>
+            <p class="status" id="resumeStatus" role="status"></p>
+          </form>
+          <div class="preview-panel">
+            <div class="preview-controls">
+              <label>Template<select id="templateSelect"></select></label>
+              <button class="primary" id="printResume">Save PDF / Print</button>
+            </div>
+            <div class="resume-paper" id="resumePaper"></div>
+            <p class="muted">Choose Save as PDF in your browser's print dialog.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="tracker" hidden>
+        <div class="page-heading"><span class="eyebrow">FREE TOOL</span><h1>Job Tracker</h1><p>Manage your application pipeline.</p></div>
+        <div class="workspace">
+          <form class="card" id="jobForm">
+            <h3>Add application</h3>
+            <label>Company<input name="company" required></label>
+            <label>Job role<input name="role" required></label>
+            <label>Date<input name="date" type="date" required></label>
+            <label>Status<select name="status" id="jobStatus"></select></label>
+            <label>Notes<textarea name="notes" rows="3"></textarea></label>
+            <button class="primary" type="submit">Add Application</button>
+          </form>
+          <div class="card">
+            <h3>Applications</h3>
+            <p id="jobCount" class="muted"></p>
+            <div id="jobList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="letter" hidden>
+        <div class="page-heading"><span class="eyebrow">FREE TOOL</span><h1>Cover Letter Generator</h1></div>
+        <div class="workspace">
+          <form class="card" id="letterForm">
+            <label>Your name<input name="name" required></label>
+            <label>Job role<input name="role" required></label>
+            <label>Company<input name="company" required></label>
+            <label>Relevant skills<textarea name="skills" required></textarea></label>
+            <label>Why this company?<textarea name="reason"></textarea></label>
+            <button class="primary">Generate Letter</button>
+          </form>
+          <div class="card">
+            <h3>Generated letter</h3>
+            <textarea class="output" id="letterOutput" rows="15" placeholder="Your letter will appear here."></textarea>
+            <button class="secondary copy" data-copy="letterOutput">Copy Letter</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="resumePro" hidden>
+        <div class="page-heading"><span class="eyebrow">₹29 · LIFETIME</span><h1>Resume Pro</h1><p>Advanced resume design and analysis tools.</p></div>
+        <div class="locked" data-level="1" hidden></div>
+        <div class="premium-content" data-level="1">
+          <div class="card">
+            <h3>Premium Template Gallery</h3>
+            <div class="template-gallery" id="gallery"></div>
+            <div class="actions">
+              <label>Resume color<input id="resumeColor" type="color" value="#635bff"></label>
+              <label>Resume font<select id="resumeFont"><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option></select></label>
+            </div>
+            <button class="primary" data-go="resume">Open Resume Studio</button>
+          </div>
+          <div class="workspace">
+            <form class="card" id="atsForm">
+              <h3>ATS-style Checker</h3>
+              <p>Check resume structure and keyword coverage.</p>
+              <label>Resume text<textarea name="text" rows="9" required></textarea></label>
+              <label>Target keywords<input name="keywords" placeholder="Python, SQL, teamwork"></label>
+              <button class="primary">Analyze Resume</button>
+            </form>
+            <div class="card">
+              <h3>Analysis results</h3>
+              <div id="atsResult" class="result">Enter your resume text to analyze it.</div>
+            </div>
+          </div>
+          <div class="workspace">
+            <form class="card" id="summaryForm">
+              <h3>Professional Summary</h3>
+              <label>Target role<input name="role" required></label>
+              <label>Experience level<select name="level"><option>Fresher</option><option>Intern</option><option>Experienced</option></select></label>
+              <label>Skills<input name="skills" required></label>
+              <button class="primary">Generate Summary</button>
+            </form>
+            <div class="card">
+              <h3>Summary & keywords</h3>
+              <textarea class="output" id="summaryOutput" rows="10"></textarea>
+              <button class="secondary copy" data-copy="summaryOutput">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="career" hidden>
+        <div class="page-heading"><span class="eyebrow">₹49 · LIFETIME</span><h1>Career Studio</h1><p>Professional profiles, emails and job matching.</p></div>
+        <div class="locked" data-level="2" hidden></div>
+        <div class="premium-content" data-level="2">
+          <div class="workspace">
+            <form class="card" id="careerForm">
+              <h3>Career Content Generator</h3>
+              <label>Tool<select name="type" id="careerType"></select></label>
+              <label>Your name<input name="name" required></label>
+              <label>Target role<input name="role" required></label>
+              <label>Company / recipient<input name="company"></label>
+              <label>Skills<input name="skills" required></label>
+              <label>Additional details<textarea name="details"></textarea></label>
+              <button class="primary">Generate</button>
+            </form>
+            <div class="card">
+              <h3>Generated content</h3>
+              <textarea class="output" id="careerOutput" rows="16"></textarea>
+              <button class="secondary copy" data-copy="careerOutput">Copy Content</button>
+            </div>
+          </div>
+          <div class="workspace">
+            <form class="card" id="matchForm">
+              <h3>Job Description Matcher</h3>
+              <label>Your resume / skills<textarea name="resume" rows="6" required></textarea></label>
+              <label>Job description<textarea name="job" rows="8" required></textarea></label>
+              <button class="primary">Match Keywords</button>
+            </form>
+            <div class="card">
+              <h3>Keyword match</h3>
+              <div id="matchResult" class="result">Paste both texts to compare keywords.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="academy" hidden>
+        <div class="page-heading"><span class="eyebrow">₹99 · LIFETIME</span><h1>Placement Academy</h1><p>Interview practice, aptitude and placement preparation.</p></div>
+        <div class="locked" data-level="3" hidden></div>
+        <div class="premium-content" data-level="3">
+          <div class="card">
+            <h3>Interview Practice</h3>
+            <div class="actions">
+              <select id="interviewCategory" aria-label="Interview category"></select>
+              <button class="primary" id="nextQuestion">Next Question</button>
+            </div>
+            <div class="question-box" id="interviewQuestion"></div>
+            <button class="secondary" id="showHint">Show Answer Guide</button>
+            <p id="interviewHint" hidden></p>
+            <label>Your practice answer<textarea id="practiceAnswer" rows="4"></textarea></label>
+            <button class="primary" id="markPracticed">Mark Practiced</button>
+            <p class="status" id="practiceStatus"></p>
+          </div>
+          <div class="workspace">
+            <div class="card">
+              <h3>Aptitude Quiz</h3>
+              <p id="quizProgress" class="muted"></p>
+              <div id="quizQuestion" class="question-box"></div>
+              <div id="quizOptions" class="quiz-options"></div>
+              <p id="quizFeedback" class="status"></p>
+              <div class="actions">
+                <button class="primary" id="quizNext" disabled>Next</button>
+                <button class="secondary" id="quizRestart">Restart</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Self-Introduction Generator</h3>
+              <form id="introForm">
+                <label>Name<input name="name" required></label>
+                <label>Degree / background<input name="background" required></label>
+                <label>Target role<input name="role" required></label>
+                <label>Skills<input name="skills" required></label>
+                <label>Project / achievement<input name="project"></label>
+                <button class="primary">Generate Introduction</button>
+              </form>
+              <textarea id="introOutput" class="output" rows="7"></textarea>
+              <button class="secondary copy" data-copy="introOutput">Copy Introduction</button>
+            </div>
+          </div>
+          <div class="workspace">
+            <div class="card">
+              <h3>Placement Roadmap</h3>
+              <p class="muted">Check off tasks as you complete them.</p>
+              <div id="roadmap"></div>
+            </div>
+            <div class="card">
+              <h3>Salary Negotiation Prep</h3>
+              <form id="salaryForm">
+                <label>Role<input name="role" required></label>
+                <label>Expected salary<input name="salary" placeholder="e.g. ₹6 LPA" required></label>
+                <label>Relevant strengths<input name="strengths" required></label>
+                <button class="primary">Generate Script</button>
+              </form>
+              <textarea id="salaryOutput" class="output" rows="7"></textarea>
+              <button class="secondary copy" data-copy="salaryOutput">Copy Script</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pricing" hidden>
+        <div class="page-heading"><span class="eyebrow">ONE-TIME PAYMENT</span><h1>Lifetime Plans</h1><p>No subscriptions. No recurring charges.</p></div>
+        <div class="notice-box">Development preview: payments are not enabled. Use Settings to test premium tools.</div>
+        <div class="tool-grid" id="pricingCards"></div>
+      </section>
+
+      <section class="page" id="settings" hidden>
+        <div class="page-heading"><span class="eyebrow">PREFERENCES</span><h1>Settings</h1></div>
+        <div class="workspace">
+          <div class="card">
+            <h3>Appearance</h3>
+            <label>Color theme<select id="themeSelect"><option value="cosmic">Cosmic Purple</option><option value="ocean">Ocean Blue</option><option value="emerald">Emerald</option><option value="light">Light</option></select></label>
+            <label>Website font<select id="fontSelect"><option value="Outfit">Outfit</option><option value="Space Grotesk">Space Grotesk</option><option value="DM Sans">DM Sans</option></select></label>
+          </div>
+          <div class="card">
+            <h3>Development Demo Mode</h3>
+            <p>Test premium tools locally without making a payment. This is not secure customer access.</p>
+            <label>Demo access<select id="demoLevel"><option value="0">Free only</option><option value="1">₹29 — Resume Pro</option><option value="2">₹49 — Career Package</option><option value="3">₹99 — Complete Kit</option></select></label>
+            <p class="muted">Saved on this browser only.</p>
+          </div>
+        </div>
+      </section>
+      <footer>Placement Studio · Development Workspace</footer>
+    </main>
+  </div>
+</body>
+</html>
