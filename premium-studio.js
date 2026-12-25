@@ -1,121 +1,177 @@
 (() => {
   "use strict";
 
-  const $ = id => document.getElementById(id);
-  const home = $("home");
-  const main = document.querySelector("main");
-  const nav = $("navigation");
-
-  if (!home || !main || !nav) return;
+  if (document.getElementById("ps-premium-launcher")) return;
 
   const style = document.createElement("style");
-
   style.textContent = `
-    .premium-grid {
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-      gap:18px;
-      margin:20px 0;
+    #ps-premium-launcher {
+      margin: 24px 0;
+      padding: 24px;
+      border: 1px solid #7665ff66;
+      border-radius: 20px;
+      background: linear-gradient(135deg,#17182e,#30235c);
+      color: white;
+      font-family: inherit;
     }
 
-    .premium-card {
-      padding:22px;
-      border:1px solid rgba(128,128,128,.3);
-      border-radius:18px;
+    #ps-premium-dialog {
+      width: min(850px, 94vw);
+      max-height: 88vh;
+      padding: 24px;
+      border: 1px solid #555578;
+      border-radius: 20px;
+      background: #17182a;
+      color: #f5f5ff;
+      box-sizing: border-box;
+      font-family: inherit;
+      overflow-y: auto;
     }
 
-    .premium-price {
-      font-size:30px;
-      font-weight:800;
-      margin:12px 0;
+    #ps-premium-dialog::backdrop {
+      background: rgba(0,0,0,.7);
     }
 
-    .premium-panel {
-      padding:22px;
-      margin:18px 0;
+    .psp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+      gap: 14px;
+      margin: 18px 0;
     }
 
-    .premium-panel label {
-      display:block;
-      margin:14px 0 7px;
-      font-weight:600;
+    .psp-card {
+      border: 1px solid #77779966;
+      border-radius: 16px;
+      padding: 18px;
+      background: #ffffff08;
     }
 
-    .premium-panel input,
-    .premium-panel textarea,
-    .premium-panel select {
-      width:100%;
-      box-sizing:border-box;
-      margin-bottom:10px;
+    .psp-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 18px;
+      background: #7665ff;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 5px 4px 5px 0;
     }
 
-    .premium-panel textarea {
-      min-height:95px;
-      resize:vertical;
+    .psp-secondary {
+      background: #ffffff16;
+      border: 1px solid #8888aa66;
     }
 
-    .premium-result {
-      margin-top:18px;
-      padding:20px;
-      border:1px solid rgba(128,128,128,.35);
-      border-radius:14px;
-      white-space:pre-wrap;
-      overflow-wrap:anywhere;
-      line-height:1.7;
+    .psp-price {
+      font-size: 28px;
+      font-weight: 800;
+      color: #b6aaff;
     }
 
-    .premium-result[hidden] {
-      display:none !important;
+    #ps-premium-dialog label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: 600;
     }
 
-    .premium-actions {
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      margin-top:12px;
+    #ps-premium-dialog input,
+    #ps-premium-dialog select,
+    #ps-premium-dialog textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border: 1px solid #77779988;
+      border-radius: 10px;
+      background: #22243b;
+      color: #fff;
+      font: inherit;
     }
 
-    .premium-tag {
-      display:inline-block;
-      padding:5px 12px;
-      border-radius:20px;
-      background:rgba(118,101,255,.16);
-      font-size:12px;
-      font-weight:700;
+    #ps-premium-dialog textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .psp-output {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 18px;
+      margin-top: 16px;
+      border: 1px solid #77779966;
+      border-radius: 12px;
+      line-height: 1.65;
+    }
+
+    .psp-muted {
+      opacity: .75;
+      font-size: 14px;
+    }
+
+    .psp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
   `;
-
   document.head.appendChild(style);
+
+  const launcher = document.createElement("section");
+  launcher.id = "ps-premium-launcher";
+
+  launcher.innerHTML = `
+    <p style="color:#c4b5ff;font-weight:700">
+      PLACEMENT STUDIO · PREMIUM
+    </p>
+    <h2 style="color:white">Explore Premium Toolkit</h2>
+    <p style="color:#e2dfff">
+      Resume Pro, Career Studio and Complete Kit.
+      Preview all three plans.
+    </p>
+    <button class="psp-btn" id="psp-open">
+      Open Premium Dashboard →
+    </button>
+  `;
+
+  const home =
+    document.getElementById("home") ||
+    document.querySelector("main") ||
+    document.body;
+
+  home.prepend(launcher);
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "ps-premium-dialog";
+  document.body.appendChild(dialog);
 
   const plans = [
     {
-      id:"resume-pro",
-      name:"Resume Pro",
-      price:29,
-      icon:"✦",
-      features:[
+      id: "resume",
+      name: "Resume Pro",
+      price: 29,
+      features: [
         "Professional summary builder",
-        "Resume bullet builder",
-        "Role-based resume guidance"
+        "Project bullet builder",
+        "Resume improvement checklist"
       ]
     },
     {
-      id:"career-studio",
-      name:"Career Studio",
-      price:49,
-      icon:"◇",
-      features:[
+      id: "career",
+      name: "Career Studio",
+      price: 49,
+      features: [
         "Personal career roadmap",
-        "Application strategy",
-        "Interview preparation planner"
+        "Application preparation",
+        "Interview preparation schedule"
       ]
     },
     {
-      id:"complete-kit",
-      name:"Complete Kit",
-      price:99,
-      icon:"♛",
-      features:[
+      id: "complete",
+      name: "Complete Kit",
+      price: 99,
+      features: [
         "Resume Pro tools",
         "Career Studio tools",
         "Complete placement action plan"
@@ -123,405 +179,278 @@
     }
   ];
 
-  function createPage(id, title, description, content) {
-    if ($(id)) return;
+  const $ = id => document.getElementById(id);
 
-    const page = document.createElement("section");
-
-    page.id = id;
-    page.className = "page";
-    page.hidden = true;
-
-    page.innerHTML = `
-      <div class="page-heading">
-        <span class="eyebrow">PREMIUM PREVIEW</span>
-        <h2>${title}</h2>
-        <p>${description}</p>
-      </div>
-      ${content}
-    `;
-
-    main.appendChild(page);
-  }
-
-  function openPage(id) {
-    if (typeof window.showPage === "function") {
-      window.showPage(id);
-    }
-  }
-
-  // PREMIUM PLAN CARDS
-
-  const heading = document.createElement("div");
-  heading.className = "section-heading";
-
-  heading.innerHTML = `
-    <span class="eyebrow">PREMIUM TOOLKIT</span>
-    <h2>Explore Premium Plans</h2>
-    <p>Preview the tools before payment integration.</p>
-  `;
-
-  const grid = document.createElement("div");
-  grid.className = "premium-grid";
-
-  plans.forEach(plan => {
-    const card = document.createElement("div");
-    card.className = "card premium-card";
-
-    card.innerHTML = `
-      <div class="tool-icon">${plan.icon}</div>
-      <span class="premium-tag">PREVIEW</span>
-      <h3>${plan.name}</h3>
-      <div class="premium-price">₹${plan.price}</div>
-      <ul>
-        ${plan.features.map(f => `<li>${f}</li>`).join("")}
-      </ul>
-      <button class="primary">Open Preview →</button>
-    `;
-
-    card.querySelector("button").onclick = () => openPage(plan.id);
-    grid.appendChild(card);
-
-    const button = document.createElement("button");
-    button.className = "nav";
-    button.textContent = `${plan.icon} ${plan.name}`;
-    button.onclick = () => openPage(plan.id);
-
-    nav.insertBefore(
-      button,
-      nav.querySelector('[onclick*="plans"]') || null
-    );
-  });
-
-  home.append(heading, grid);
-
-  // RESUME PRO
-
-  createPage(
-    "resume-pro",
-    "Resume Pro",
-    "Build professional resume content using your actual experience.",
-    `
-      <div class="card premium-panel">
-        <label for="rpRole">Target job role</label>
-        <input id="rpRole" placeholder="Software Developer">
-
-        <label for="rpLevel">Experience level</label>
-        <select id="rpLevel">
-          <option>Fresher</option>
-          <option>Intern</option>
-          <option>Experienced</option>
-        </select>
-
-        <label for="rpSkills">Your skills</label>
-        <input id="rpSkills" placeholder="Python, SQL, HTML">
-
-        <label for="rpProject">Project or experience</label>
-        <textarea id="rpProject"
-          placeholder="Describe what you actually built or worked on.">
-        </textarea>
-
-        <label for="rpResult">Result or achievement</label>
-        <input id="rpResult"
-          placeholder="What did you achieve?">
-
-        <div class="premium-actions">
-          <button class="primary" id="rpGenerate">
-            Generate Resume Content
-          </button>
-          <button class="secondary" id="rpCopy">Copy</button>
-        </div>
-
-        <div id="rpOutput" class="premium-result" hidden></div>
-        <p id="rpStatus"></p>
-      </div>
-    `
-  );
-
-  $("rpGenerate").onclick = () => {
-    const role = $("rpRole").value.trim();
-    const level = $("rpLevel").value;
-    const skills = $("rpSkills").value.trim();
-    const project = $("rpProject").value.trim();
-    const result = $("rpResult").value.trim();
-
-    const output = $("rpOutput");
-    output.hidden = false;
-
-    if (!role || !skills || !project) {
-      output.textContent =
-        "Enter your role, skills and project details first.";
-      return;
-    }
-
-    const opening = level === "Fresher"
-      ? `Motivated fresher seeking a ${role} opportunity.`
-      : level === "Intern"
-        ? `Internship candidate interested in ${role} opportunities.`
-        : `Professional seeking a ${role} position.`;
-
-    output.textContent =
-      `PROFESSIONAL SUMMARY\n\n` +
-      `${opening} Skilled in ${skills}. ` +
-      `Relevant project or experience: ${project}\n\n` +
-      `PROJECT / EXPERIENCE DRAFT\n\n` +
-      `• ${project}\n` +
-      `• Applied ${skills} where relevant to the work.\n` +
-      (result ? `• Achievement: ${result}\n` : "") +
-      `\nRESUME CHECKLIST\n\n` +
-      `• Add a clear contact section.\n` +
-      `• Include relevant education and projects.\n` +
-      `• Use action verbs that describe your contribution.\n` +
-      `• Add measurable results only if accurate.\n` +
-      `• Review the draft before submitting.`;
-
-    $("rpStatus").textContent = "Content generated.";
-  };
-
-  async function copyOutput(outputId, statusId) {
-    const output = $(outputId);
-    const status = $(statusId);
-
-    if (output.hidden || !output.textContent.trim()) {
-      status.textContent = "Generate content first.";
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(output.textContent);
-      status.textContent = "Copied.";
-    } catch {
-      status.textContent = "Select and copy the text manually.";
-    }
-  }
-
-  $("rpCopy").onclick = () => copyOutput("rpOutput", "rpStatus");
-
-  // CAREER STUDIO
-
-  createPage(
-    "career-studio",
-    "Career Studio",
-    "Generate a practical career preparation plan.",
-    `
-      <div class="card premium-panel">
-        <label for="csRole">Career path</label>
-        <select id="csRole">
-          <option value="software">Software Developer</option>
-          <option value="data">Data Science / AI</option>
-          <option value="web">Web Developer</option>
-          <option value="analyst">Data Analyst</option>
-        </select>
-
-        <label for="csDays">Preparation duration</label>
-        <select id="csDays">
-          <option value="7">7 days</option>
-          <option value="14">14 days</option>
-          <option value="30">30 days</option>
-          <option value="60">60 days</option>
-        </select>
-
-        <label for="csHours">Hours available per day</label>
-        <select id="csHours">
-          <option value="1">1 hour</option>
-          <option value="2">2 hours</option>
-          <option value="3">3 hours</option>
-          <option value="4">4 hours</option>
-        </select>
-
-        <label for="csLevel">Current level</label>
-        <select id="csLevel">
-          <option>Beginner</option>
-          <option>Intermediate</option>
-          <option>Advanced</option>
-        </select>
-
-        <div class="premium-actions">
-          <button class="primary" id="csGenerate">
-            Generate Career Plan
-          </button>
-          <button class="secondary" id="csCopy">Copy</button>
-        </div>
-
-        <div id="csOutput" class="premium-result" hidden></div>
-        <p id="csStatus"></p>
-      </div>
-    `
-  );
-
-  const careerTopics = {
-    software:[
-      "Programming fundamentals",
-      "Arrays, strings and problem solving",
-      "OOP and SQL",
-      "Build a software project",
-      "Technical interview practice"
-    ],
-    data:[
-      "Python and data handling",
-      "Statistics and visualization",
-      "Machine learning fundamentals",
-      "Build a model project",
-      "Explain model evaluation"
-    ],
-    web:[
-      "HTML and CSS",
-      "JavaScript fundamentals",
-      "Responsive layouts",
-      "Build a web project",
-      "Portfolio and interview practice"
-    ],
-    analyst:[
-      "Spreadsheets and data cleaning",
-      "SQL queries",
-      "Data visualization",
-      "Build an analysis dashboard",
-      "Explain business insights"
-    ]
-  };
-
-  function makeCareerPlan(role, days, hours, level) {
-    const topics = careerTopics[role];
-    const total = days * hours;
-    const perPhase = Math.floor(days / topics.length);
-
-    const lines = [
-      "CAREER PREPARATION PLAN",
-      `Duration: ${days} days`,
-      `Daily time: ${hours} hour(s)`,
-      `Total available time: ${total} hours`,
-      `Starting level: ${level}`,
-      "",
-      "PREPARATION PHASES"
-    ];
-
-    topics.forEach((topic, i) => {
-      const start = i * perPhase + 1;
-      const end = i === topics.length - 1
-        ? days
-        : (i + 1) * perPhase;
-
-      lines.push(
-        `\nPhase ${i + 1} — Days ${start}–${end}`,
-        `Focus: ${topic}`,
-        `Task: ${level === "Beginner"
-          ? "Learn the basics and complete simple exercises."
-          : level === "Intermediate"
-            ? "Practice with applied exercises and a small project."
-            : "Complete challenging tasks and explain your decisions."}`
-      );
-    });
-
-    lines.push(
-      "\nDAILY ROUTINE",
-      "• 25% learning",
-      "• 50% practical work",
-      "• 25% revision and notes",
-      "\nAPPLICATION CHECKLIST",
-      "• Update your resume.",
-      "• Prepare a project explanation.",
-      "• Review relevant job descriptions.",
-      "• Practice interview questions."
-    );
-
-    return lines.join("\n");
-  }
-
-  $("csGenerate").onclick = () => {
-    $("csOutput").hidden = false;
-    $("csOutput").textContent = makeCareerPlan(
-      $("csRole").value,
-      Number($("csDays").value),
-      Number($("csHours").value),
-      $("csLevel").value
-    );
-    $("csStatus").textContent = "Career plan generated.";
-  };
-
-  $("csCopy").onclick = () => copyOutput("csOutput", "csStatus");
-
-  // COMPLETE KIT
-
-  createPage(
-    "complete-kit",
-    "Complete Kit",
-    "Preview the full placement preparation toolkit.",
-    `
-      <div class="premium-grid">
-        <div class="card premium-card">
-          <h3>Resume Pro</h3>
-          <p>Professional resume content and project descriptions.</p>
-          <button class="primary" id="ckResume">Open Resume Pro</button>
-        </div>
-
-        <div class="card premium-card">
-          <h3>Career Studio</h3>
-          <p>Career preparation phases and study planning.</p>
-          <button class="primary" id="ckCareer">Open Career Studio</button>
-        </div>
-      </div>
-
-      <div class="card premium-panel">
-        <h3>Placement Action Plan</h3>
-
-        <label for="ckRole">Target career</label>
-        <select id="ckRole">
-          <option value="software">Software Developer</option>
-          <option value="data">Data Science / AI</option>
-          <option value="web">Web Developer</option>
-          <option value="analyst">Data Analyst</option>
-        </select>
-
-        <label for="ckDays">Days until placement preparation deadline</label>
-        <input type="number" id="ckDays" min="7" max="180" value="30">
-
-        <label for="ckHours">Daily preparation hours</label>
-        <input type="number" id="ckHours" min="1" max="8" value="2">
-
-        <button class="primary" id="ckGenerate">
-          Generate Complete Plan
+  function showDashboard() {
+    dialog.innerHTML = `
+      <div class="psp-header">
+        <h2>Premium Dashboard</h2>
+        <button class="psp-btn psp-secondary" id="psp-close">
+          Close
         </button>
-
-        <div class="premium-result" id="ckOutput" hidden></div>
-        <button class="secondary" id="ckCopy">Copy Plan</button>
-        <p id="ckStatus"></p>
       </div>
-    `
-  );
 
-  $("ckResume").onclick = () => openPage("resume-pro");
-  $("ckCareer").onclick = () => openPage("career-studio");
+      <p class="psp-muted">
+        Preview mode · Payment not enabled
+      </p>
 
-  $("ckGenerate").onclick = () => {
-    const days = Number($("ckDays").value);
-    const hours = Number($("ckHours").value);
+      <div class="psp-grid">
+        ${plans.map(plan => `
+          <div class="psp-card">
+            <h3>${plan.name}</h3>
+            <div class="psp-price">₹${plan.price}</div>
+            <ul>
+              ${plan.features.map(f => `<li>${f}</li>`).join("")}
+            </ul>
+            <button class="psp-btn" data-plan="${plan.id}">
+              Open Preview
+            </button>
+          </div>
+        `).join("")}
+      </div>
+    `;
 
-    const output = $("ckOutput");
-    output.hidden = false;
+    $("psp-close").onclick = () => dialog.close();
 
-    if (
-      !Number.isInteger(days) || days < 7 || days > 180 ||
-      !Number.isFinite(hours) || hours < 1 || hours > 8
-    ) {
-      output.textContent =
-        "Enter 7–180 days and 1–8 hours per day.";
-      return;
-    }
+    dialog.querySelectorAll("[data-plan]").forEach(button => {
+      button.onclick = () => showPlan(button.dataset.plan);
+    });
+  }
 
-    output.textContent =
-      makeCareerPlan($("ckRole").value, days, hours, "Beginner") +
-      "\n\nCOMPLETE KIT CHECKLIST\n\n" +
-      "□ Prepare professional resume\n" +
-      "□ Review resume against job descriptions\n" +
-      "□ Complete a portfolio project\n" +
-      "□ Practice HR answers\n" +
-      "□ Practice technical questions\n" +
-      "□ Track applications\n" +
-      "□ Review progress weekly";
+  function showPlan(id) {
+    const plan = plans.find(p => p.id === id);
+    if (!plan) return;
 
-    $("ckStatus").textContent = "Complete plan generated.";
+    const resume = id === "resume" || id === "complete";
+    const career = id === "career" || id === "complete";
+
+    dialog.innerHTML = `
+      <div class="psp-header">
+        <h2>${plan.name}</h2>
+        <button class="psp-btn psp-secondary" id="psp-back">
+          ← Plans
+        </button>
+      </div>
+
+      <p class="psp-muted">Preview mode · ₹${plan.price} plan</p>
+
+      <label for="psp-role">Target role</label>
+      <input id="psp-role" placeholder="Software Developer">
+
+      <label for="psp-level">Experience level</label>
+      <select id="psp-level">
+        <option>Fresher</option>
+        <option>Intern</option>
+        <option>Experienced</option>
+      </select>
+
+      ${resume ? `
+        <label for="psp-skills">Actual skills</label>
+        <input id="psp-skills" placeholder="Python, SQL, HTML">
+
+        <label for="psp-project">Project or experience</label>
+        <textarea id="psp-project"
+          placeholder="Describe what you built and your contribution."></textarea>
+
+        <label for="psp-achievement">Achievement (optional)</label>
+        <input id="psp-achievement"
+          placeholder="A measurable result, if available">
+      ` : ""}
+
+      ${career ? `
+        <label for="psp-domain">Career domain</label>
+        <select id="psp-domain">
+          <option value="software">Software Development</option>
+          <option value="web">Web Development</option>
+          <option value="ai">AI &amp; ML</option>
+          <option value="data">Data Analytics</option>
+        </select>
+
+        <label for="psp-days">Preparation days</label>
+        <input id="psp-days" type="number"
+          min="7" max="180" value="30">
+
+        <label for="psp-hours">Hours per day</label>
+        <input id="psp-hours" type="number"
+          min="1" max="8" value="2">
+      ` : ""}
+
+      <button class="psp-btn" id="psp-generate">
+        Generate Toolkit
+      </button>
+
+      <button class="psp-btn psp-secondary" id="psp-copy">
+        Copy Result
+      </button>
+
+      <div class="psp-output" id="psp-output"
+        hidden></div>
+
+      <p class="psp-muted" id="psp-status"></p>
+    `;
+
+    $("psp-back").onclick = showDashboard;
+
+    $("psp-generate").onclick = () => {
+      const role = $("psp-role").value.trim();
+      const level = $("psp-level").value;
+      const status = $("psp-status");
+      const output = $("psp-output");
+
+      if (!role) {
+        status.textContent = "Enter your target role.";
+        return;
+      }
+
+      const sections = [];
+
+      if (resume) {
+        const skills = $("psp-skills").value.trim();
+        const project = $("psp-project").value.trim();
+        const achievement = $("psp-achievement").value.trim();
+
+        if (!skills || !project) {
+          status.textContent = "Enter your skills and project details.";
+          return;
+        }
+
+        sections.push(
+          "PROFESSIONAL SUMMARY\n\n" +
+          `${level} targeting a ${role} position, with skills ` +
+          `in ${skills}. Relevant experience includes ${project}.`
+        );
+
+        sections.push(
+          "PROJECT / EXPERIENCE BULLETS\n\n" +
+          `• ${project}\n` +
+          `• Relevant skills: ${skills}.\n` +
+          (achievement ? `• Achievement: ${achievement}\n` : "") +
+          "\nImprove each bullet using: action + contribution + result."
+        );
+
+        sections.push(
+          "RESUME CHECKLIST\n\n" +
+          "□ Add contact details\n" +
+          "□ Include relevant education\n" +
+          "□ Highlight skills required for the role\n" +
+          "□ Add project links where available\n" +
+          "□ Check spelling and formatting\n" +
+          "□ Use only truthful achievements"
+        );
+      }
+
+      if (career) {
+        const days = Number($("psp-days").value);
+        const hours = Number($("psp-hours").value);
+        const domain = $("psp-domain").value;
+
+        if (
+          !Number.isInteger(days) || days < 7 || days > 180 ||
+          !Number.isFinite(hours) || hours < 1 || hours > 8
+        ) {
+          status.textContent = "Use 7–180 days and 1–8 hours per day.";
+          return;
+        }
+
+        const topics = {
+          software: [
+            "Programming fundamentals and OOP",
+            "Arrays, strings and problem solving",
+            "SQL and database concepts",
+            "Build and document a software project",
+            "Technical and HR interview practice"
+          ],
+          web: [
+            "HTML and CSS fundamentals",
+            "JavaScript and DOM manipulation",
+            "Responsive design and Git",
+            "Build and publish a web project",
+            "Portfolio and interview practice"
+          ],
+          ai: [
+            "Python and data handling",
+            "Statistics and visualization",
+            "Machine learning fundamentals",
+            "Build and evaluate an ML project",
+            "Explain your model and results"
+          ],
+          data: [
+            "Spreadsheet fundamentals",
+            "SQL and data cleaning",
+            "Visualization and reporting",
+            "Build an analysis dashboard",
+            "Explain insights and interview practice"
+          ]
+        };
+
+        const list = topics[domain];
+
+        sections.push(
+          `CAREER PLAN — ${role}\n\n` +
+          `Level: ${level}\n` +
+          `Duration: ${days} days\n` +
+          `Daily time: ${hours} hours\n` +
+          `Total planned time: ${days * hours} hours\n\n` +
+          list.map((topic, i) => {
+            const start = Math.floor(i * days / list.length) + 1;
+            const end = Math.floor((i + 1) * days / list.length);
+            return `PHASE ${i + 1} · Days ${start}–${end}\n` +
+              `${topic}\n` +
+              "□ Learn the concept\n" +
+              "□ Complete practical exercises\n" +
+              "□ Review and record progress";
+          }).join("\n\n")
+        );
+
+        sections.push(
+          "APPLICATION STRATEGY\n\n" +
+          "□ Identify relevant job descriptions\n" +
+          "□ Tailor your resume to each role\n" +
+          "□ Track applications and deadlines\n" +
+          "□ Prepare a project explanation\n" +
+          "□ Practice common HR questions\n" +
+          "□ Review progress every week"
+        );
+      }
+
+      if (id === "complete") {
+        sections.push(
+          "COMPLETE KIT — FINAL READINESS CHECK\n\n" +
+          "□ Resume reviewed\n" +
+          "□ Portfolio project ready\n" +
+          "□ Technical preparation completed\n" +
+          "□ HR answers practiced\n" +
+          "□ Applications tracked\n" +
+          "□ Mock interview completed"
+        );
+      }
+
+      output.hidden = false;
+      output.textContent = sections.join("\n\n──────────────\n\n");
+      status.textContent = "Toolkit generated successfully.";
+    };
+
+    $("psp-copy").onclick = async () => {
+      const output = $("psp-output");
+
+      if (output.hidden) {
+        $("psp-status").textContent = "Generate the toolkit first.";
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(output.textContent);
+        $("psp-status").textContent = "Copied.";
+      } catch {
+        $("psp-status").textContent =
+          "Select the generated text and copy manually.";
+      }
+    };
+  }
+
+  $("psp-open").onclick = () => {
+    showDashboard();
+    dialog.showModal();
   };
-
-  $("ckCopy").onclick = () => copyOutput("ckOutput", "ckStatus");
 
 })();
