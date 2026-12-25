@@ -1,0 +1,137 @@
+.payment-select {
+  width: 100%;
+  margin-top: auto;
+}
+
+.payment-dialog {
+  width: min(460px, calc(100% - 28px));
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--border, #303247);
+  border-radius: 22px;
+  background: var(--surface, #1b1d2b);
+  color: var(--text, #f4f3ff);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .45);
+  overflow-y: auto;
+}
+
+.payment-dialog::backdrop {
+  background: rgba(0, 0, 0, .75);
+  backdrop-filter: blur(4px);
+}
+
+.payment-content {
+  padding: 24px;
+}
+
+.payment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.payment-header h2 {
+  margin-top: 6px;
+}
+
+.payment-close {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 25px;
+}
+
+.payment-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.payment-summary small,
+.payment-summary strong {
+  display: block;
+}
+
+.payment-summary strong {
+  font-size: 18px;
+}
+
+.payment-amount {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--accent-light);
+}
+
+.qr-section {
+  text-align: center;
+  margin: 20px 0;
+}
+
+.qr-section p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.payment-qr {
+  display: block;
+  width: min(210px, 100%);
+  height: auto;
+  margin: 15px auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: white;
+}
+
+#paymentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.payment-note {
+  font-size: 12px;
+}
+
+.payment-submit {
+  width: 100%;
+  text-align: center;
+}
+
+.payment-result {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.payment-result p {
+  margin: 7px 0;
+  font-size: 13px;
+}
+
+.payment-result .btn {
+  margin-top: 10px;
+}
+
+@media (max-width: 520px) {
+  .payment-content {
+    padding: 18px;
+  }
+
+  .payment-qr {
+    width: min(180px, 100%);
+  }
+}
