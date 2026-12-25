@@ -1,547 +1,479 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Placement Studio</title>
-
-  <link rel="stylesheet" href="./style.css?v=2">
+  <meta name="theme-color" content="#10111a">
+  <title>Placement Studio | Career Workspace</title>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script src="./app.js?v=4" defer></script>
 </head>
 
-<body data-theme="violet">
+<body>
 
-  <div class="ambient"></div>
+  <div class="app-shell">
 
-  <header class="topbar">
-    <button class="brand" onclick="showPage('home')">
-      <span class="logo">◆</span>
-      Placement <em>Studio</em>
-    </button>
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
 
-    <div class="top-actions">
-      <span class="access-pill">Free workspace</span>
-      <button class="icon-button" onclick="showPage('settings')">⚙</button>
-    </div>
-  </header>
+      <div class="sidebar-brand">
+        <div class="brand-icon">P</div>
+        <div>
+          <strong>Placement Studio</strong>
+          <small>Career Workspace</small>
+        </div>
+      </div>
 
-  <div class="shell">
+      <nav class="sidebar-nav" aria-label="Main navigation">
 
-    <aside class="sidebar">
-      <div class="side-label">WORKSPACE</div>
+        <div class="nav-label">WORKSPACE</div>
 
-      <nav id="navigation">
-        <button class="nav active" onclick="showPage('home')">⌂ Home</button>
-        <button class="nav" onclick="showPage('resume')">▤ Resume Studio</button>
-        <button class="nav" onclick="showPage('jobs')">▥ Job Tracker</button>
-        <button class="nav" onclick="showPage('cover')">✉ Cover Letter</button>
-        <button class="nav" onclick="showPage('plans')">♛ Lifetime Plans</button>
-        <button class="nav" onclick="showPage('settings')">⚙ Settings</button>
+        <button class="nav-link active" data-page="dashboard">
+          <span>◫</span> Dashboard
+        </button>
+
+        <button class="nav-link" data-page="applications">
+          <span>▤</span> Applications
+        </button>
+
+        <button class="nav-link" data-page="planner">
+          <span>▦</span> Preparation Planner
+        </button>
+
+        <div class="nav-label">RESUME CENTER</div>
+
+        <button class="nav-link" data-page="resume">
+          <span>▧</span> Resume Studio
+        </button>
+
+        <button class="nav-link" data-page="job-match">
+          <span>◎</span> Job Match Engine
+        </button>
+
+        <button class="nav-link" data-page="cover-letter">
+          <span>✉</span> Cover Letter
+        </button>
+
+        <div class="nav-label">PLACEMENT PREPARATION</div>
+
+        <button class="nav-link" data-page="interview">
+          <span>◉</span> Mock Interview
+        </button>
+
+        <button class="nav-link" data-page="aptitude">
+          <span>◷</span> Aptitude Tests
+        </button>
+
+        <button class="nav-link" data-page="company-packs">
+          <span>▥</span> Company Packs
+        </button>
+
+        <div class="nav-label">ACCOUNT</div>
+
+        <button class="nav-link" data-page="plans">
+          <span>◇</span> Plans & Pricing
+        </button>
+
+        <button class="nav-link" data-page="creator">
+          <span>◈</span> About Creator
+        </button>
+
       </nav>
+
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        Placement Studio V4
+      </div>
+
     </aside>
 
-    <main>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-      <section id="home" class="page">
-        <div class="hero">
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
 
-          <div class="hero-copy">
-            <span class="eyebrow">● CAREER WORKSPACE</span>
+      <header class="topbar">
 
-            <h1>Build your <span class="gradient">career identity.</span></h1>
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle"
+                  aria-label="Open navigation">
+            ☰
+          </button>
 
-            <p class="lead">
-              Create resumes, manage job applications and
-              write cover letters in one workspace.
+          <span id="pageTitle">Dashboard</span>
+        </div>
+
+        <div class="topbar-right">
+          <span class="plan-indicator" id="currentPlan">
+            Free Plan
+          </span>
+
+          <button class="btn btn-small" data-page="plans">
+            View Plans
+          </button>
+        </div>
+
+      </header>
+
+      <div class="content">
+
+        <!-- DASHBOARD -->
+        <section class="page" id="dashboard">
+
+          <div class="hero">
+            <div class="eyebrow">PLACEMENT WORKSPACE</div>
+
+            <h1>Your career starts here.</h1>
+
+            <p>
+              Build your resume, prepare for interviews,
+              match job descriptions and manage your
+              placement journey in one workspace.
             </p>
 
             <div class="actions">
-              <button class="primary" onclick="showPage('resume')">
+              <button class="btn" data-page="resume">
                 Build Resume →
               </button>
 
-              <button class="secondary" onclick="showPage('plans')">
-                Explore Plans
+              <button class="btn btn-secondary"
+                      data-page="applications">
+                Applications
               </button>
             </div>
-
-            <div class="hero-stats">
-              <div><strong>3</strong><small>Free tools</small></div>
-              <div><strong>₹29</strong><small>Planned starting price</small></div>
-              <div><strong>Lifetime</strong><small>Planned access</small></div>
-            </div>
           </div>
 
-          <div class="hero-stage">
-            <div class="halo"></div>
-            <div class="orbit"></div>
-            <div class="orbit orbit-two"></div>
+          <div class="section-heading">
+            <h2>Workspace Overview</h2>
+          </div>
 
-            <div class="hero-document">
-              <div class="doc-header">
-                <div class="doc-avatar"></div>
-                <div class="doc-name">
-                  <b>Alex Morgan</b>
-                  <small>Software Engineer</small>
-                </div>
-              </div>
+          <div class="stats-grid">
 
-              <div class="doc-title">PROFILE</div>
-              <div class="doc-line"></div>
-              <div class="doc-line"></div>
-              <div class="doc-line short"></div>
-
-              <div class="doc-title">EXPERIENCE</div>
-              <div class="doc-line wide"></div>
-              <div class="doc-line"></div>
-              <div class="doc-line short"></div>
-
-              <div class="doc-title">SKILLS</div>
-              <div class="doc-tags">
-                <span>Python</span>
-                <span>Design</span>
-              </div>
+            <div class="card stat-card">
+              <small>Applications</small>
+              <strong id="statApplications">0</strong>
             </div>
 
-            <div class="floating-chip chip-a">✦ Live Preview</div>
-            <div class="floating-chip chip-b">▤ PDF Export</div>
-          </div>
-
-        </div>
-
-        <div class="section-heading">
-          <span class="eyebrow">START HERE</span>
-          <h2>Free career tools</h2>
-        </div>
-
-        <div class="tool-grid">
-
-          <div class="card tool-card">
-            <div class="tool-icon">▤</div>
-            <span class="mini-label">FREE</span>
-            <h3>Resume Builder</h3>
-            <p>Create a resume with live preview and print to PDF.</p>
-            <button class="primary" onclick="showPage('resume')">Open Tool</button>
-          </div>
-
-          <div class="card tool-card">
-            <div class="tool-icon">▥</div>
-            <span class="mini-label">FREE</span>
-            <h3>Job Tracker</h3>
-            <p>Track your applications and interview progress.</p>
-            <button class="primary" onclick="showPage('jobs')">Open Tool</button>
-          </div>
-
-          <div class="card tool-card">
-            <div class="tool-icon">✉</div>
-            <span class="mini-label">FREE</span>
-            <h3>Cover Letter</h3>
-            <p>Generate a simple personalized cover letter.</p>
-            <button class="primary" onclick="showPage('cover')">Open Tool</button>
-          </div>
-
-        </div>
-      </section>
-
-      <section id="resume" class="page" hidden>
-        <div class="page-heading">
-          <span class="eyebrow">FREE TOOL</span>
-          <h2>Resume Studio</h2>
-          <p>Enter your details. Your resume updates automatically.</p>
-        </div>
-
-        <div class="workspace">
-
-          <form id="resumeForm" class="card" onsubmit="return false">
-            <label>Full name
-              <input id="rName" placeholder="Your full name">
-            </label>
-
-            <label>Job title
-              <input id="rRole" placeholder="Software Developer">
-            </label>
-
-            <label>Email
-              <input id="rEmail" type="email" placeholder="you@example.com">
-            </label>
-
-            <label>Phone
-              <input id="rPhone" placeholder="Phone number">
-            </label>
-
-            <label>Profile summary
-              <textarea id="rSummary" rows="4"></textarea>
-            </label>
-
-            <label>Education
-              <textarea id="rEducation" rows="3"></textarea>
-            </label>
-
-            <label>Skills
-              <textarea id="rSkills" rows="3" placeholder="Python, HTML, C++"></textarea>
-            </label>
-
-            <label>Projects / Experience
-              <textarea id="rProjects" rows="5"></textarea>
-            </label>
-
-            <label>Resume accent color
-              <input id="rColor" type="color" value="#635bff">
-            </label>
-
-            <label>Template
-              <select id="rTemplate">
-                <option value="classic">Classic</option>
-                <option value="executive">Executive</option>
-                <option value="editorial">Editorial</option>
-                <option value="minimal">Minimal</option>
-              </select>
-            </label>
-
-            <button class="secondary" type="button" onclick="clearResume()">
-              Clear Resume
-            </button>
-          </form>
-
-          <div class="preview-panel">
-            <div class="preview-controls">
-              <strong>Live Preview</strong>
-              <button class="primary" onclick="window.print()">Print / PDF</button>
+            <div class="card stat-card">
+              <small>Resume Versions</small>
+              <strong id="statResumes">0</strong>
             </div>
 
-            <article id="paper" class="resume-paper classic">
-              <h1 id="pName">Your Name</h1>
-              <p id="pRole">Job Title</p>
-              <p id="pContact"></p>
+            <div class="card stat-card">
+              <small>Tasks Completed</small>
+              <strong id="statTasks">0</strong>
+            </div>
 
-              <h3>Profile</h3>
-              <p id="pSummary">Your summary appears here.</p>
+          </div>
 
-              <h3>Education</h3>
-              <p id="pEducation">Your education appears here.</p>
+          <div class="section-heading">
+            <h2>Career Tools</h2>
+            <p>Open a tool to continue.</p>
+          </div>
 
-              <h3>Skills</h3>
-              <p id="pSkills">Your skills appear here.</p>
+          <div class="tool-grid">
 
-              <h3>Projects / Experience</h3>
-              <p id="pProjects">Your projects appear here.</p>
+            <article class="card tool-card">
+              <div class="tool-icon">▧</div>
+              <h3>Resume Studio</h3>
+              <p>Build, edit and save professional resumes.</p>
+              <button class="btn btn-secondary"
+                      data-page="resume">Open Studio</button>
             </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">◎</div>
+              <h3>Job Match Engine</h3>
+              <p>Compare your resume with a job description.</p>
+              <button class="btn btn-secondary"
+                      data-page="job-match">Analyze Match</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">✉</div>
+              <h3>Cover Letter</h3>
+              <p>Create a role-specific cover letter.</p>
+              <button class="btn btn-secondary"
+                      data-page="cover-letter">Open Tool</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">▤</div>
+              <h3>Application Tracker</h3>
+              <p>Organize companies, roles and deadlines.</p>
+              <button class="btn btn-secondary"
+                      data-page="applications">Open Tracker</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">◉</div>
+              <h3>Mock Interview</h3>
+              <p>Practice HR and technical interview questions.</p>
+              <button class="btn btn-secondary"
+                      data-page="interview">Start Practice</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">◷</div>
+              <h3>Aptitude Tests</h3>
+              <p>Practice questions and review your results.</p>
+              <button class="btn btn-secondary"
+                      data-page="aptitude">Open Tests</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">▥</div>
+              <h3>Company Packs</h3>
+              <p>Prepare with company-focused study material.</p>
+              <button class="btn btn-secondary"
+                      data-page="company-packs">Explore Packs</button>
+            </article>
+
+            <article class="card tool-card">
+              <div class="tool-icon">▦</div>
+              <h3>Preparation Planner</h3>
+              <p>Organize daily placement preparation tasks.</p>
+              <button class="btn btn-secondary"
+                      data-page="planner">Open Planner</button>
+            </article>
+
           </div>
 
-        </div>
-      </section>
+        </section>
 
-      <section id="jobs" class="page" hidden>
-        <div class="page-heading">
-          <span class="eyebrow">FREE TOOL</span>
-          <h2>Job Tracker</h2>
-          <p>Keep track of your applications on this browser.</p>
-        </div>
+        <!-- RESUME STUDIO -->
+        <section class="page" id="resume" hidden>
+          <div class="page-heading">
+            <div class="eyebrow">RESUME CENTER</div>
+            <h1>Resume Studio</h1>
+            <p>Create and manage your professional resume.</p>
+          </div>
+          <div id="resumeWorkspace"></div>
+        </section>
 
-        <form id="jobForm" class="card">
-          <label>Company
-            <input id="company" required>
-          </label>
+        <!-- JOB MATCH -->
+        <section class="page" id="job-match" hidden>
+          <div class="page-heading">
+            <div class="eyebrow">RESUME CENTER</div>
+            <h1>Job Match Engine</h1>
+            <p>Compare resume content with job requirements.</p>
+          </div>
+          <div id="matchWorkspace"></div>
+        </section>
 
-          <label>Job role
-            <input id="jobRole" required>
-          </label>
+        <!-- COVER LETTER -->
+        <section class="page" id="cover-letter" hidden>
+          <div class="page-heading">
+            <h1>Cover Letter Studio</h1>
+            <p>Prepare a professional, role-specific letter.</p>
+          </div>
+          <div id="coverWorkspace"></div>
+        </section>
 
-          <label>Status
-            <select id="jobStatus">
-              <option>Applied</option>
-              <option>Interview</option>
-              <option>Offer</option>
-              <option>Rejected</option>
-            </select>
-          </label>
+        <!-- APPLICATIONS -->
+        <section class="page" id="applications" hidden>
+          <div class="page-heading">
+            <h1>Application Tracker</h1>
+            <p>Manage your placement applications.</p>
+          </div>
+          <div id="applicationWorkspace"></div>
+        </section>
 
-          <button class="primary" type="submit">Add Application</button>
-        </form>
+        <!-- INTERVIEW -->
+        <section class="page" id="interview" hidden>
+          <div class="page-heading">
+            <h1>Mock Interview</h1>
+            <p>Practice and review interview answers.</p>
+          </div>
+          <div id="interviewWorkspace"></div>
+        </section>
 
-        <div id="jobList" class="card" style="margin-top:20px"></div>
-      </section>
+        <!-- APTITUDE -->
+        <section class="page" id="aptitude" hidden>
+          <div class="page-heading">
+            <h1>Aptitude Tests</h1>
+            <p>Practice quantitative, logical and verbal skills.</p>
+          </div>
+          <div id="aptitudeWorkspace"></div>
+        </section>
 
-      <section id="cover" class="page" hidden>
-        <div class="page-heading">
-          <span class="eyebrow">FREE TOOL</span>
-          <h2>Cover Letter Generator</h2>
-        </div>
+        <!-- COMPANY PACKS -->
+        <section class="page" id="company-packs" hidden>
+          <div class="page-heading">
+            <h1>Company Preparation Packs</h1>
+            <p>Company-focused placement preparation.</p>
+          </div>
+          <div id="companyWorkspace"></div>
+        </section>
 
-        <form id="coverForm" class="card">
-          <label>Your name
-            <input id="cName" required>
-          </label>
+        <!-- PLANNER -->
+        <section class="page" id="planner" hidden>
+          <div class="page-heading">
+            <h1>Preparation Planner</h1>
+            <p>Plan your daily placement preparation.</p>
+          </div>
+          <div id="plannerWorkspace"></div>
+        </section>
 
-          <label>Company
-            <input id="cCompany" required>
-          </label>
+        <!-- PLANS -->
+        <section class="page" id="plans" hidden>
 
-          <label>Job role
-            <input id="cRole" required>
-          </label>
+          <div class="page-heading">
+            <div class="eyebrow">MEMBERSHIP</div>
+            <h1>Plans & Pricing</h1>
+            <p>Compare the features included in each plan.</p>
+          </div>
 
-          <label>Your skills
-            <textarea id="cSkills" required></textarea>
-          </label>
+          <div class="pricing-grid">
 
-          <button class="primary" type="submit">Generate Letter</button>
-        </form>
+            <article class="card pricing-card">
+              <h2>Free</h2>
+              <div class="price">₹0</div>
+              <p>Essential career tools.</p>
 
-        <div id="letterOutput" class="result" hidden></div>
+              <ul class="feature-list">
+                <li>Basic resume builder</li>
+                <li>Resume PDF printing</li>
+                <li>Cover letter generator</li>
+                <li>Application tracker</li>
+                <li>Sample interview questions</li>
+                <li>Sample aptitude tests</li>
+                <li>Basic preparation planner</li>
+              </ul>
 
-        <button id="copyLetter" class="secondary" hidden onclick="copyCover()">
-          Copy Letter
+              <button class="btn btn-secondary"
+                      data-page="dashboard">
+                Open Workspace
+              </button>
+            </article>
+
+            <article class="card pricing-card">
+              <h2>Resume Pro</h2>
+              <div class="price">₹29</div>
+              <small>One-time purchase</small>
+
+              <ul class="feature-list">
+                <li>Everything in Free</li>
+                <li>Advanced resume editing</li>
+                <li>Multiple resume versions</li>
+                <li>Job description matching</li>
+                <li>Keyword gap analysis</li>
+                <li>Detailed resume reports</li>
+                <li>Role-specific resume tailoring</li>
+              </ul>
+            </article>
+
+            <article class="card pricing-card">
+              <h2>Career Studio</h2>
+              <div class="price">₹49</div>
+              <small>One-time purchase</small>
+
+              <ul class="feature-list">
+                <li>Everything in Free</li>
+                <li>Advanced mock interviews</li>
+                <li>Technical question banks</li>
+                <li>Timed aptitude tests</li>
+                <li>Company preparation packs</li>
+                <li>Personalized preparation planner</li>
+                <li>Weak-topic revision</li>
+                <li>Performance reports</li>
+              </ul>
+            </article>
+
+            <article class="card pricing-card featured">
+              <h2>Complete Kit</h2>
+              <div class="price">₹99</div>
+              <small>One-time purchase</small>
+
+              <ul class="feature-list">
+                <li>Everything in Resume Pro</li>
+                <li>Everything in Career Studio</li>
+                <li>Unified placement workspace</li>
+                <li>Connected application records</li>
+                <li>Saved preparation history</li>
+                <li>Combined progress reports</li>
+              </ul>
+            </article>
+
+          </div>
+
+          <p class="notice">
+            Paid packages are under development.
+            Purchases are not currently enabled.
+          </p>
+
+        </section>
+
+        <!-- ABOUT CREATOR -->
+        <section class="page" id="creator" hidden>
+
+          <div class="page-heading">
+            <div class="eyebrow">BEHIND THE PLATFORM</div>
+            <h1>About the Creator</h1>
+          </div>
+
+          <div class="card creator-card">
+
+            <div class="creator-avatar">ML</div>
+
+            <div class="eyebrow">FOUNDER & CREATOR</div>
+
+            <h2>Mahadev Lohith Raju</h2>
+
+            <p class="creator-role">
+              Computer Science · AI & Machine Learning
+            </p>
+
+            <div class="creator-divider"></div>
+
+            <p>
+              Placement Studio is a student-focused project
+              built to make career preparation more accessible,
+              organized and affordable.
+            </p>
+
+            <div class="creator-points">
+
+              <div>
+                <strong>01 / Builder</strong>
+                <p>Developing practical digital products
+                   that solve real student problems.</p>
+              </div>
+
+              <div>
+                <strong>02 / Technology</strong>
+                <p>Interested in software development,
+                   artificial intelligence and automation.</p>
+              </div>
+
+              <div>
+                <strong>03 / Vision</strong>
+                <p>Building affordable technology that
+                   gives students better career opportunities.</p>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+      <footer class="main-footer">
+        <span>© Placement Studio</span>
+        <button class="footer-link" data-page="creator">
+          About Creator
         </button>
-      </section>
-
-      <section id="plans" class="page" hidden>
-        <div class="page-heading">
-          <span class="eyebrow">COMING SOON</span>
-          <h2>Lifetime Plans</h2>
-          <p>Premium packages are being prepared. Payments are not enabled.</p>
-        </div>
-
-        <div class="tool-grid">
-
-          <div class="card">
-            <h3>Resume Pro</h3>
-            <div class="price">₹29</div>
-            <p>Planned premium resume templates and customization.</p>
-            <button class="secondary" disabled>Coming Soon</button>
-          </div>
-
-          <div class="card">
-            <h3>Career Studio</h3>
-            <div class="price">₹49</div>
-            <p>Planned resume and cover letter premium bundle.</p>
-            <button class="secondary" disabled>Coming Soon</button>
-          </div>
-
-          <div class="card">
-            <h3>Complete Kit</h3>
-            <div class="price">₹99</div>
-            <p>Planned complete placement preparation toolkit.</p>
-            <button class="secondary" disabled>Coming Soon</button>
-          </div>
-
-        </div>
-      </section>
-
-      <section id="settings" class="page" hidden>
-        <div class="page-heading">
-          <span class="eyebrow">WORKSPACE</span>
-          <h2>Settings</h2>
-        </div>
-
-        <div class="card">
-          <label>Color theme
-            <select id="themeSelect">
-              <option value="violet">Violet</option>
-              <option value="ocean">Ocean</option>
-              <option value="emerald">Emerald</option>
-              <option value="light">Light</option>
-            </select>
-          </label>
-
-          <label>Font
-            <select id="fontSelect">
-              <option value="Arial, sans-serif">Arial</option>
-              <option value="Georgia, serif">Georgia</option>
-              <option value="Verdana, sans-serif">Verdana</option>
-              <option value="monospace">Monospace</option>
-            </select>
-          </label>
-        </div>
-      </section>
-
-      <footer>Placement Studio · Student Career Workspace</footer>
+      </footer>
 
     </main>
+
   </div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-
-    function showPage(id) {
-      document.querySelectorAll(".page").forEach(page => {
-        page.hidden = page.id !== id;
-      });
-
-      document.querySelectorAll("#navigation .nav").forEach(button => {
-        button.classList.toggle(
-          "active",
-          button.getAttribute("onclick") === "showPage('" + id + "')"
-        );
-      });
-
-      window.scrollTo(0, 0);
-    }
-
-    const fields = [
-      "Name", "Role", "Summary", "Education", "Skills", "Projects"
-    ];
-
-    function updateResume() {
-      fields.forEach(field => {
-        const input = $("r" + field);
-        const preview = $("p" + field);
-
-        if (input.value.trim()) {
-          preview.textContent = input.value;
-        } else {
-          preview.textContent = field === "Name"
-            ? "Your Name"
-            : field === "Role"
-            ? "Job Title"
-            : "Your " + field.toLowerCase() + " appears here.";
-        }
-      });
-
-      $("pContact").textContent = [
-        $("rEmail").value,
-        $("rPhone").value
-      ].filter(Boolean).join(" | ");
-
-      $("paper").style.setProperty("--paper-accent", $("rColor").value);
-      $("paper").className = "resume-paper " + $("rTemplate").value;
-    }
-
-    $("resumeForm").addEventListener("input", updateResume);
-
-    function clearResume() {
-      $("resumeForm").reset();
-      updateResume();
-    }
-
-    let jobs = [];
-
-    try {
-      jobs = JSON.parse(localStorage.getItem("placementJobs") || "[]");
-      if (!Array.isArray(jobs)) jobs = [];
-    } catch {
-      jobs = [];
-    }
-
-    function saveJobs() {
-      try {
-        localStorage.setItem("placementJobs", JSON.stringify(jobs));
-      } catch {
-        alert("Browser storage is unavailable.");
-      }
-    }
-
-    function renderJobs() {
-      const list = $("jobList");
-      list.replaceChildren();
-
-      if (!jobs.length) {
-        list.textContent = "No applications added yet.";
-        return;
-      }
-
-      jobs.forEach((job, index) => {
-        const item = document.createElement("div");
-        item.className = "job-item";
-
-        const heading = document.createElement("h3");
-        heading.textContent = job.company + " — " + job.role;
-
-        const select = document.createElement("select");
-
-        ["Applied", "Interview", "Offer", "Rejected"].forEach(status => {
-          const option = document.createElement("option");
-          option.textContent = status;
-          option.value = status;
-          select.appendChild(option);
-        });
-
-        select.value = job.status;
-
-        select.onchange = () => {
-          jobs[index].status = select.value;
-          saveJobs();
-        };
-
-        const remove = document.createElement("button");
-        remove.className = "secondary";
-        remove.textContent = "Delete";
-        remove.onclick = () => {
-          jobs.splice(index, 1);
-          saveJobs();
-          renderJobs();
-        };
-
-        const actions = document.createElement("div");
-        actions.className = "actions";
-        actions.append(select, remove);
-
-        item.append(heading, actions);
-        list.appendChild(item);
-      });
-    }
-
-    $("jobForm").onsubmit = event => {
-      event.preventDefault();
-
-      jobs.push({
-        company: $("company").value.trim(),
-        role: $("jobRole").value.trim(),
-        status: $("jobStatus").value
-      });
-
-      saveJobs();
-      renderJobs();
-      $("jobForm").reset();
-    };
-
-    $("coverForm").onsubmit = event => {
-      event.preventDefault();
-
-      const name = $("cName").value.trim();
-      const company = $("cCompany").value.trim();
-      const role = $("cRole").value.trim();
-      const skills = $("cSkills").value.trim();
-
-      $("letterOutput").textContent =
-`Dear Hiring Manager,
-
-I am writing to apply for the ${role} position at ${company}.
-
-My skills include ${skills}. I would welcome the opportunity to apply these skills and contribute to your team.
-
-Thank you for considering my application. I look forward to discussing my suitability for this position.
-
-Sincerely,
-${name}`;
-
-      $("letterOutput").hidden = false;
-      $("copyLetter").hidden = false;
-    };
-
-    async function copyCover() {
-      try {
-        await navigator.clipboard.writeText($("letterOutput").textContent);
-        $("copyLetter").textContent = "Copied!";
-      } catch {
-        alert("Select the letter text and copy it manually.");
-      }
-    }
-
-    $("themeSelect").onchange = event => {
-      document.body.dataset.theme = event.target.value;
-    };
-
-    $("fontSelect").onchange = event => {
-      document.body.style.setProperty("--font", event.target.value);
-    };
-
-    renderJobs();
-    updateResume();
-  </script>
- <script src="./free-tools.js?v=1"></script>
-<script src="./studio-upgrades.js?v=1"></script>
-<script src="./premium-studio.js?v=1"></script>
-<script src="./payments.js?v=2"></script>
+  <div id="toast" class="toast" role="status" hidden></div>
 
 </body>
 </html>
+
