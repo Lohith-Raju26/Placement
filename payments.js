@@ -1,7 +1,11 @@
 (() => {
   "use strict";
 
+  // Replace with your business contact email.
   const OWNER_EMAIL = "YOUR_BUSINESS_EMAIL";
+
+  // Keep false until premium delivery is ready.
+  const PAYMENTS_ENABLED = false;
 
   const plans = {
     resume_pro: {
@@ -20,179 +24,132 @@
 
   const $ = id => document.getElementById(id);
 
-  let selectedPlan = null;
-
   const dialog = $("paymentDialog");
   const form = $("paymentForm");
   const result = $("paymentResult");
 
   if (!dialog || !form || !result) return;
 
-  // =====================================
-  // OPEN CHECKOUT
-  // =====================================
+  let selectedPlan = null;
+
+  function emailConfigured() {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+      OWNER_EMAIL
+    );
+  }
 
   function openCheckout(planId) {
     const plan = plans[planId];
 
     if (!plan) return;
 
-    selectedPlan = {
-      id: planId,
-      ...plan
-    };
+    selectedPlan = { id: planId, ...plan };
 
     $("selectedPlanName").textContent = plan.name;
-
     $("selectedPlanAmount").textContent =
       `₹${plan.amount}`;
 
     form.reset();
-
     result.hidden = true;
     result.replaceChildren();
+
+    const ready = PAYMENTS_ENABLED && emailConfigured();
+
+    const qrSection = dialog.querySelector(".qr-section");
+
+    if (qrSection) {
+      qrSection.hidden = !ready;
+    }
+
+    form.hidden = !ready;
+
+    if (!ready) {
+      result.hidden = false;
+      result.textContent =
+        "Checkout preview: payments are not enabled yet. " +
+        "Please do not send money.";
+    }
 
     if (!dialog.open) {
       dialog.showModal();
     }
   }
 
-  // =====================================
-  // PLAN SELECTION
-  // =====================================
-
   window.addEventListener("click", event => {
-    const target = event.target;
+    if (!(event.target instanceof Element)) return;
 
-    if (!(target instanceof Element)) return;
+    const button = event.target.closest("[data-pay-plan]");
 
-    const button = target.closest("[data-pay-plan]");
-
-    if (!button) return;
-
-    const planId = button.dataset.payPlan;
-
-    if (!plans[planId]) return;
+    if (!button || !plans[button.dataset.payPlan]) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();
 
-    openCheckout(planId);
-
+    openCheckout(button.dataset.payPlan);
   }, true);
-
-  // =====================================
-  // CLOSE CHECKOUT
-  // =====================================
 
   $("closePayment")?.addEventListener("click", () => {
     dialog.close();
-  });
-
-  dialog.addEventListener("click", event => {
-    if (event.target !== dialog) return;
-
-    const rect = dialog.getBoundingClientRect();
-
-    const outside =
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom;
-
-    if (outside) dialog.close();
   });
 
   dialog.addEventListener("close", () => {
     selectedPlan = null;
   });
 
-  // =====================================
-  // PAYMENT CONFIRMATION
-  // =====================================
-
   form.addEventListener("submit", event => {
     event.preventDefault();
 
-    if (!selectedPlan) return;
+    if (!selectedPlan || !PAYMENTS_ENABLED ||
+        !emailConfigured()) return;
 
-    const customerName =
-      $("customerName").value.trim();
-
+    const name = $("customerName").value.trim();
     const reference =
       $("transactionReference").value.trim();
 
     result.hidden = false;
     result.replaceChildren();
 
-    if (!customerName || !reference) {
+    if (!name || !/^[a-zA-Z0-9-]{6,40}$/.test(reference)) {
       result.textContent =
-        "Please enter your name and transaction reference.";
-      return;
-    }
-
-    if (!/^[a-zA-Z0-9-]{6,40}$/.test(reference)) {
-      result.textContent =
-        "Please check your transaction reference.";
-      return;
-    }
-
-    const heading = document.createElement("strong");
-    heading.textContent = "Payment request prepared";
-
-    const details = document.createElement("p");
-    details.textContent =
-      `${selectedPlan.name} — ₹${selectedPlan.amount}`;
-
-    const referenceText = document.createElement("p");
-    referenceText.textContent =
-      `Reference: ${reference}`;
-
-    result.append(heading, details, referenceText);
-
-    if (OWNER_EMAIL === "YOUR_BUSINESS_EMAIL") {
-      const notice = document.createElement("p");
-
-      notice.textContent =
-        "Payment confirmation is not configured yet. " +
-        "Please do not make a payment at this time.";
-
-      result.appendChild(notice);
+        "Please enter your name and a valid transaction reference.";
       return;
     }
 
     const subject =
-      `Placement Studio Payment - ${selectedPlan.name}`;
+      `Placement Studio - ${selectedPlan.name}`;
 
     const message = [
       "Placement Studio Payment Confirmation",
       "",
-      `Customer: ${customerName}`,
+      `Customer: ${name}`,
       `Plan: ${selectedPlan.name}`,
       `Amount: INR ${selectedPlan.amount}`,
       `Transaction reference: ${reference}`,
       "",
-      "Please verify my payment."
+      "Please verify my payment and confirm my purchase."
     ].join("\n");
 
-    const emailLink = document.createElement("a");
+    const heading = document.createElement("strong");
+    heading.textContent = "Confirmation request ready";
 
-    emailLink.className = "btn payment-submit";
+    const details = document.createElement("p");
+    details.textContent =
+      `${selectedPlan.name} · ₹${selectedPlan.amount}`;
 
-    emailLink.textContent = "Send Confirmation Request";
+    const link = document.createElement("a");
+    link.className = "btn payment-submit";
+    link.textContent = "Send Confirmation Email";
 
-    emailLink.href =
+    link.href =
       `mailto:${OWNER_EMAIL}` +
       `?subject=${encodeURIComponent(subject)}` +
       `&body=${encodeURIComponent(message)}`;
 
     const note = document.createElement("p");
-
     note.textContent =
-      "Send this request using your email app. " +
-      "Payment will be verified manually.";
+      "Send this email to request manual verification. " +
+      "Payment is not automatically confirmed.";
 
-    result.append(emailLink, note);
+    result.append(heading, details, link, note);
   });
-
 })();
