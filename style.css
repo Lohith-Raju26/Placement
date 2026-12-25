@@ -879,3 +879,32 @@ textarea {
     margin: 15mm;
   }
 }
+
+@media print {
+  body {
+    background: white !important;
+  }
+
+  .page:not(#resume),
+  .sidebar-overlay,
+  #versionList,
+  #resumeWorkspace > .split-layout > div > .card {
+    display: none !important;
+  }
+
+  #resumeWorkspace,
+  #resumeWorkspace .split-layout,
+  #resumeWorkspace .split-layout > div {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  #resumePaper {
+    display: block !important;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+}
