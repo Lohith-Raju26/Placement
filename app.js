@@ -1,18 +1,15 @@
-
 (() => {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const all = (selector) => [...document.querySelectorAll(selector)];
-
-  const STORAGE = "placement-studio-v4";
+  const STORAGE_KEY = "placement-studio-v4";
 
   const titles = {
     dashboard: "Dashboard",
     resume: "Resume Studio",
     "job-match": "Job Match Engine",
     "cover-letter": "Cover Letter",
-    applications: "Applications",
+    applications: "Application Tracker",
     interview: "Mock Interview",
     aptitude: "Aptitude Tests",
     "company-packs": "Company Packs",
@@ -22,53 +19,61 @@
   };
 
   const defaults = {
-    resume: {},
-    versions: [],
+    resumes: [],
     applications: [],
     tasks: [],
     interviewHistory: [],
-    testHistory: []
+    quizHistory: []
   };
+
+  let state = load();
+  let currentPage = "dashboard";
+  let resumeDraft = {};
+  let editingResume = null;
+  let editingApplication = null;
+  let quizIndex = 0;
+  let quizScore = 0;
+  let quizActive = false;
+  let toastTimer;
 
   function load() {
     try {
-      return {
-        ...defaults,
-        ...JSON.parse(localStorage.getItem(STORAGE) || "{}")
-      };
+      const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "{}"
+      );
+
+      return { ...defaults, ...saved };
     } catch {
       return { ...defaults };
     }
   }
 
-  let db = load();
-  let currentPage = "dashboard";
-  let toastTimer;
-
   function save() {
     try {
-      localStorage.setItem(STORAGE, JSON.stringify(db));
-      stats();
-      return true;
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(state)
+      );
     } catch {
-      toast("Unable to save browser data.");
-      return false;
+      toast("Unable to save in this browser.");
     }
+
+    updateStats();
   }
 
-  function esc(value = "") {
-    return String(value).replace(/[&<>"']/g, (c) => ({
+  function uid() {
+    return Date.now().toString(36) +
+      Math.random().toString(36).slice(2, 9);
+  }
+
+  function escapeHTML(value = "") {
+    return String(value).replace(/[&<>"']/g, (char) => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
-    }[c]));
-  }
-
-  function uid() {
-    return Date.now().toString(36) +
-      Math.random().toString(36).slice(2, 8);
+    })[char]);
   }
 
   function toast(message) {
@@ -81,75 +86,432 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.hidden = true;
-    }, 2600);
+    }, 2500);
   }
 
-  function closeSidebar() {
-    $("sidebar").classList.remove("open");
-    $("sidebarOverlay").classList.remove("open");
+  function updateStats() {
+    if ($("statApplications")) {
+      $("statApplications").textContent =
+        state.applications.length;
+    }
+
+    if ($("statResumes")) {
+      $("statResumes").textContent =
+        state.resumes.length;
+    }
+
+    if ($("statTasks")) {
+      $("statTasks").textContent =
+        state.tasks.filter((task) => task.done).length;
+    }
   }
 
-  function showPage(page, updateHash = true) {
-    if (!titles[page] || !$(page)) page = "dashboard";
+  function closeMenu() {
+    $("sidebar")?.classList.remove("open");
+    $("sidebarOverlay")?.classList.remove("open");
+    $("menuToggle")?.setAttribute("aria-expanded", "false");
+  }
 
-    currentPage = page;
+  function toggleMenu() {
+    const sidebar = $("sidebar");
+    if (!sidebar) return;
 
-    all(".page").forEach((el) => {
+    const open = sidebar.classList.toggle("open");
+
+    $("sidebarOverlay")?.classList.toggle("open", open);
+    $("menuToggle")?.setAttribute(
+      "aria-expanded",
+      String(open)
+    );
+  }
+
+  function navigate(page) {
+    if (!Object.hasOwn(titles, page) || !$(page)) {
+      toast("Page not found.");
+      return;
+    }
+
+    document.querySelectorAll(".page").forEach((el) => {
       el.hidden = el.id !== page;
     });
 
-    all(".nav-link[data-page]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.page === page);
+    document.querySelectorAll(".nav-link").forEach((el) => {
+      const active = el.dataset.page === page;
+
+      el.classList.toggle("active", active);
+
+      if (active) {
+        el.setAttribute("aria-current", "page");
+      } else {
+        el.removeAttribute("aria-current");
+      }
     });
 
-    $("pageTitle").textContent = titles[page];
+    currentPage = page;
 
-    closeSidebar();
-
-    if (updateHash && location.hash !== "#" + page) {
-      history.replaceState(null, "", "#" + page);
+    if ($("pageTitle")) {
+      $("pageTitle").textContent = titles[page];
     }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    closeMenu();
+    updateStats();
 
-    if (page === "resume") renderVersions();
-    if (page === "applications") renderApplications();
-    if (page === "planner") renderTasks();
-    stats();
+    const renderers = {
+      resume: renderResume,
+      "job-match": renderMatch,
+      "cover-letter": renderCover,
+      applications: renderApplications,
+      interview: renderInterview,
+      aptitude: renderAptitude,
+      "company-packs": renderCompanies,
+      planner: renderPlanner
+    };
+
+    if (renderers[page]) {
+      renderers[page]();
+    }
+
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
-  function stats() {
-    $("statApplications").textContent = db.applications.length;
-    $("statResumes").textContent = db.versions.length;
-    $("statTasks").textContent =
-      db.tasks.filter((t) => t.done).length;
-  }
-
-  function field(label, id, value = "", type = "text", extra = "") {
+  function field(label, id, placeholder = "", value = "", type = "text") {
     return `
       <div class="form-field">
         <label for="${id}">${label}</label>
-        <input id="${id}" type="${type}"
-          value="${esc(value)}" ${extra}>
-      </div>`;
+        <input
+          id="${id}"
+          type="${type}"
+          placeholder="${escapeHTML(placeholder)}"
+          value="${escapeHTML(value)}"
+        >
+      </div>
+    `;
   }
 
-  function area(label, id, value = "", placeholder = "") {
+  function area(label, id, placeholder = "", value = "") {
     return `
       <div class="form-field full-width">
         <label for="${id}">${label}</label>
-        <textarea id="${id}"
-          placeholder="${esc(placeholder)}">${esc(value)}</textarea>
-      </div>`;
+        <textarea
+          id="${id}"
+          placeholder="${escapeHTML(placeholder)}"
+        >${escapeHTML(value)}</textarea>
+      </div>
+    `;
   }
 
   function value(id) {
     return $(id)?.value.trim() || "";
   }
 
+  function button(label, action, secondary = false, extra = "") {
+    return `
+      <button
+        type="button"
+        class="btn ${secondary ? "btn-secondary" : ""}"
+        data-action="${action}"
+        ${extra}
+      >${label}</button>
+    `;
+  }
+
+  function result(id, message = "Your result will appear here.") {
+    return `<div class="result-panel" id="${id}">${message}</div>`;
+  }
+
+  function sectionText(title, content) {
+    if (!content) return "";
+
+    return `
+      <h3>${title}</h3>
+      <p style="white-space:pre-wrap">${escapeHTML(content)}</p>
+    `;
+  }
+
+  // =====================================================
+  // RESUME STUDIO
+  // =====================================================
+
+  function renderResume() {
+    const el = $("resumeWorkspace");
+    if (!el) return;
+
+    const d = resumeDraft;
+
+    el.innerHTML = `
+      <div class="split-layout">
+        <div class="card resume-editor">
+          <h2>Resume Editor</h2>
+          <p>Enter your details to build your resume.</p>
+
+          <div class="form-grid" style="margin-top:18px">
+            ${field("Full name", "rName", "Your name", d.name)}
+            ${field("Professional title", "rTitle", "Software Developer", d.title)}
+            ${field("Email", "rEmail", "Email address", d.email, "email")}
+            ${field("Phone", "rPhone", "Phone number", d.phone)}
+            ${field("Location", "rLocation", "City, State", d.location)}
+            ${field("Portfolio / LinkedIn", "rLink", "Profile URL", d.link)}
+            ${area("Professional Summary", "rSummary", "Write a short introduction", d.summary)}
+            ${area("Education", "rEducation", "Degree, college, year", d.education)}
+            ${area("Skills", "rSkills", "Python, HTML, SQL...", d.skills)}
+            ${area("Projects", "rProjects", "Project name and contribution", d.projects)}
+            ${area("Experience", "rExperience", "Internships or work experience", d.experience)}
+            ${area("Certifications", "rCertifications", "Relevant certifications", d.certifications)}
+          </div>
+
+          <div class="form-actions">
+            ${button("Save Resume", "save-resume")}
+            ${button("New Resume", "new-resume", true)}
+            ${button("Print / PDF", "print-resume", true)}
+          </div>
+        </div>
+
+        <div>
+          <div class="resume-paper" id="resumePaper"></div>
+
+          <div class="card" style="margin-top:18px">
+            <h2>Saved Resumes</h2>
+            <div class="item-list" id="versionList"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    updateResumePreview();
+    renderVersions();
+  }
+
+  function readResume() {
+    return {
+      name: value("rName"),
+      title: value("rTitle"),
+      email: value("rEmail"),
+      phone: value("rPhone"),
+      location: value("rLocation"),
+      link: value("rLink"),
+      summary: value("rSummary"),
+      education: value("rEducation"),
+      skills: value("rSkills"),
+      projects: value("rProjects"),
+      experience: value("rExperience"),
+      certifications: value("rCertifications")
+    };
+  }
+
+  function updateResumePreview() {
+    if (!$("resumePaper")) return;
+
+    resumeDraft = readResume();
+    const d = resumeDraft;
+
+    $("resumePaper").innerHTML = `
+      <h2>${escapeHTML(d.name || "Your Name")}</h2>
+      <p>${escapeHTML(d.title || "Professional Title")}</p>
+      <p style="font-size:12px">
+        ${[d.email, d.phone, d.location, d.link]
+          .filter(Boolean)
+          .map(escapeHTML)
+          .join(" | ")}
+      </p>
+      ${sectionText("Summary", d.summary)}
+      ${sectionText("Education", d.education)}
+      ${sectionText("Skills", d.skills)}
+      ${sectionText("Projects", d.projects)}
+      ${sectionText("Experience", d.experience)}
+      ${sectionText("Certifications", d.certifications)}
+    `;
+  }
+
+  function renderVersions() {
+    const el = $("versionList");
+    if (!el) return;
+
+    el.innerHTML = state.resumes.length
+      ? state.resumes.map((r) => `
+          <div class="item-row">
+            <div>
+              <strong>${escapeHTML(r.name)}</strong>
+              <p>${escapeHTML(r.title || "Resume")}</p>
+            </div>
+            <div class="actions" style="margin:0">
+              ${button("Edit", "edit-resume", true, `data-id="${escapeHTML(r.id)}"`)}
+              ${button("Delete", "delete-resume", true, `data-id="${escapeHTML(r.id)}"`)}
+            </div>
+          </div>
+        `).join("")
+      : "<p>No saved resumes yet.</p>";
+  }
+
+  function saveResume() {
+    const d = readResume();
+
+    if (!d.name) {
+      toast("Enter your name first.");
+      return;
+    }
+
+    const record = {
+      ...d,
+      id: editingResume || uid()
+    };
+
+    const index = state.resumes.findIndex(
+      (r) => r.id === record.id
+    );
+
+    if (index >= 0) {
+      state.resumes[index] = record;
+    } else {
+      state.resumes.push(record);
+    }
+
+    editingResume = record.id;
+    resumeDraft = d;
+
+    save();
+    renderVersions();
+    toast("Resume saved.");
+  }
+
+  // =====================================================
+  // JOB MATCH ENGINE
+  // =====================================================
+
+  const skillBank = [
+    "Python", "Java", "JavaScript", "C++", "SQL",
+    "HTML", "CSS", "React", "Node.js", "Git",
+    "GitHub", "Machine Learning", "Deep Learning",
+    "Data Analysis", "Excel", "Power BI",
+    "Communication", "Leadership", "Teamwork",
+    "Problem Solving", "Docker", "AWS", "Linux",
+    "DBMS", "Data Structures", "Algorithms",
+    "REST API", "TensorFlow", "Pandas"
+  ];
+
+  function renderMatch() {
+    $("matchWorkspace").innerHTML = `
+      <div class="card">
+        <h2>Resume Match Analyzer</h2>
+        <div class="form-grid" style="margin-top:18px">
+          ${area("Resume Text", "matchResume", "Paste your resume", resumeDraftText())}
+          ${area("Job Description", "matchJob", "Paste the job requirements")}
+        </div>
+        <div class="form-actions">
+          ${button("Analyze Match", "analyze-match")}
+        </div>
+        ${result("matchResult")}
+      </div>
+    `;
+  }
+
+  function resumeDraftText() {
+    const r = state.resumes[0] || resumeDraft;
+    return Object.values(r || {}).join("\n");
+  }
+
+  function analyzeMatch() {
+    const resume = value("matchResume").toLowerCase();
+    const job = value("matchJob").toLowerCase();
+
+    if (!resume || !job) {
+      toast("Enter both resume and job description.");
+      return;
+    }
+
+    const required = skillBank.filter(
+      (skill) => job.includes(skill.toLowerCase())
+    );
+
+    const matched = required.filter(
+      (skill) => resume.includes(skill.toLowerCase())
+    );
+
+    const missing = required.filter(
+      (skill) => !resume.includes(skill.toLowerCase())
+    );
+
+    if (!required.length) {
+      $("matchResult").textContent =
+        "No recognized skills found in the job description. Add more specific skill requirements.";
+      return;
+    }
+
+    const score = Math.round(
+      matched.length / required.length * 100
+    );
+
+    $("matchResult").innerHTML = `
+      <h2>${score}% Keyword Match</h2>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${score}%"></div>
+      </div>
+      <h3 style="margin-top:16px">Matched Skills</h3>
+      ${matched.map((s) => `<span class="chip">${escapeHTML(s)}</span>`).join("") || "None"}
+      <h3 style="margin-top:16px">Missing Keywords</h3>
+      ${missing.map((s) => `<span class="chip">${escapeHTML(s)}</span>`).join("") || "None"}
+      <p style="margin-top:14px">
+        Include relevant skills only if you genuinely have them.
+        This is a keyword estimate, not an employer's ATS score.
+      </p>
+    `;
+  }
+
+  // =====================================================
+  // COVER LETTER
+  // =====================================================
+
+  function renderCover() {
+    $("coverWorkspace").innerHTML = `
+      <div class="card">
+        <div class="form-grid">
+          ${field("Your Name", "cName", "Full name", resumeDraft.name)}
+          ${field("Company", "cCompany", "Company name")}
+          ${field("Job Role", "cRole", "Software Engineer")}
+          ${field("College / Background", "cBackground", "Your background")}
+          ${area("Relevant Skills", "cSkills", "Skills relevant to the role", resumeDraft.skills)}
+          ${area("Relevant Project", "cProject", "Describe one relevant project", resumeDraft.projects)}
+        </div>
+        <div class="form-actions">
+          ${button("Generate Letter", "generate-cover")}
+          ${button("Copy Letter", "copy-cover", true)}
+        </div>
+        ${result("coverResult")}
+      </div>
+    `;
+  }
+
+  function generateCover() {
+    const name = value("cName");
+    const company = value("cCompany");
+    const role = value("cRole");
+
+    if (!name || !company || !role) {
+      toast("Enter your name, company and role.");
+      return;
+    }
+
+    const background = value("cBackground");
+    const skills = value("cSkills");
+    const project = value("cProject");
+
+    $("coverResult").textContent =
+`Dear Hiring Manager,
+
+I am writing to apply for the ${role} position at ${company}. I am interested in contributing my skills and learning through this opportunity.
+
+${background ? `My background includes ${background}. ` : ""}${skills ? `My relevant skills include ${skills}.` : "I am eager to apply my knowledge and develop my professional skills."}
+
+${project ? `One relevant project from my experience is ${project}.` : "I would welcome the opportunity to discuss my experience and suitability for the role."}
+
+Thank you for considering my application. I look forward to the opportunity to discuss my qualifications.
+
+Sincerely,
+${name}`;
+  }
+
   async function copyText(text) {
-    if (!text) {
-      toast("Nothing to copy yet.");
+    if (!text || text === "Your result will appear here.") {
+      toast("Generate a result first.");
       return;
     }
 
@@ -157,1050 +519,733 @@
       await navigator.clipboard.writeText(text);
       toast("Copied to clipboard.");
     } catch {
-      const temp = document.createElement("textarea");
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-
-      const copied = document.execCommand("copy");
-      temp.remove();
-
-      toast(copied ? "Copied." : "Copy unavailable.");
+      toast("Clipboard unavailable. Select and copy the text.");
     }
   }
 
-  /* =========================
-     RESUME STUDIO
-  ========================= */
+  // =====================================================
+  // APPLICATION TRACKER
+  // =====================================================
 
-  const resumeFields = [
-    ["name", "Full name"],
-    ["role", "Target job role"],
-    ["email", "Email"],
-    ["phone", "Phone"],
-    ["location", "Location"],
-    ["links", "LinkedIn / GitHub"]
+  const statuses = [
+    "Interested", "Applied", "Assessment",
+    "Interview", "Selected", "Rejected"
   ];
-
-  function readResume() {
-    const r = {};
-
-    resumeFields.forEach(([key]) => {
-      r[key] = value("r-" + key);
-    });
-
-    ["summary", "education", "skills", "projects", "experience"]
-      .forEach((key) => {
-        r[key] = value("r-" + key);
-      });
-
-    return r;
-  }
-
-  function initResume() {
-    const r = db.resume;
-
-    $("resumeWorkspace").innerHTML = `
-      <div class="split-layout">
-        <div class="card resume-editor">
-          <h2>Resume Editor</h2>
-          <p>Changes appear in the live preview.</p>
-
-          <div class="form-grid" style="margin-top:18px">
-            ${resumeFields.map(([key, label]) =>
-              field(label, "r-" + key, r[key] || "")
-            ).join("")}
-
-            ${area("Professional Summary", "r-summary",
-              r.summary, "Write a short introduction")}
-
-            ${area("Education", "r-education",
-              r.education, "Degree, college, year")}
-
-            ${area("Skills", "r-skills",
-              r.skills, "Python, SQL, HTML...")}
-
-            ${area("Projects", "r-projects",
-              r.projects, "Project name and achievements")}
-
-            ${area("Experience", "r-experience",
-              r.experience, "Internships or work experience")}
-          </div>
-
-          <div class="form-actions">
-            <button class="btn" id="saveResume">
-              Save Version
-            </button>
-            <button class="btn btn-secondary" id="printResume">
-              Print / PDF
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <div class="resume-paper" id="resumePaper"></div>
-          <div class="card" style="margin-top:18px">
-            <h3>Saved Versions</h3>
-            <div class="item-list" id="versionList"></div>
-          </div>
-        </div>
-      </div>`;
-
-    $("resumeWorkspace").addEventListener("input", () => {
-      db.resume = readResume();
-      renderResume();
-      save();
-    });
-
-    $("saveResume").onclick = () => {
-      const r = readResume();
-
-      if (!r.name) {
-        toast("Enter your name first.");
-        return;
-      }
-
-      db.resume = r;
-      db.versions.unshift({
-        id: uid(),
-        title: r.role || "General Resume",
-        date: new Date().toLocaleDateString(),
-        data: { ...r }
-      });
-
-      save();
-      renderVersions();
-      toast("Resume version saved.");
-    };
-
-    $("printResume").onclick = () => {
-      db.resume = readResume();
-      save();
-      renderResume();
-      window.print();
-    };
-
-    renderResume();
-    renderVersions();
-  }
-
-  function renderResume() {
-    const r = readResume();
-
-    const sections = [
-      ["Professional Summary", r.summary],
-      ["Education", r.education],
-      ["Skills", r.skills],
-      ["Projects", r.projects],
-      ["Experience", r.experience]
-    ];
-
-    $("resumePaper").innerHTML = `
-      <h2>${esc(r.name || "Your Name")}</h2>
-      <p>${esc(r.role || "Target Role")}</p>
-      <p style="font-size:12px;margin-top:8px">
-        ${[r.email, r.phone, r.location, r.links]
-          .filter(Boolean).map(esc).join(" | ")}
-      </p>
-      ${sections.filter(([, content]) => content).map(
-        ([heading, content]) => `
-          <h3>${heading}</h3>
-          <p style="white-space:pre-wrap">${esc(content)}</p>
-        `
-      ).join("")}`;
-  }
-
-  function renderVersions() {
-    const list = $("versionList");
-    if (!list) return;
-
-    list.innerHTML = db.versions.length
-      ? db.versions.map((v) => `
-        <div class="item-row">
-          <div>
-            <strong>${esc(v.title)}</strong><br>
-            <small>${esc(v.date)}</small>
-          </div>
-          <div class="actions">
-            <button class="btn btn-small"
-              data-restore="${v.id}">Restore</button>
-            <button class="btn btn-small btn-danger"
-              data-delete-version="${v.id}">Delete</button>
-          </div>
-        </div>`).join("")
-      : "<p>No saved versions yet.</p>";
-
-    list.querySelectorAll("[data-restore]").forEach((b) => {
-      b.onclick = () => {
-        const v = db.versions.find(
-          (item) => item.id === b.dataset.restore
-        );
-
-        if (!v) return;
-
-        if (!confirm("Replace the current editor with this version?")) {
-          return;
-        }
-
-        db.resume = { ...v.data };
-        save();
-        initResume();
-        toast("Version restored.");
-      };
-    });
-
-    list.querySelectorAll("[data-delete-version]").forEach((b) => {
-      b.onclick = () => {
-        if (!confirm("Delete this saved version?")) return;
-
-        db.versions = db.versions.filter(
-          (v) => v.id !== b.dataset.deleteVersion
-        );
-
-        save();
-        renderVersions();
-      };
-    });
-  }
-
-  /* =========================
-     JOB MATCH ENGINE
-  ========================= */
-
-  const skills = [
-    "python", "java", "javascript", "typescript", "c++",
-    "c#", "sql", "html", "css", "react", "angular",
-    "node.js", "git", "github", "docker", "kubernetes",
-    "aws", "azure", "linux", "mongodb", "postgresql",
-    "mysql", "redis", "django", "flask", "spring",
-    "rest api", "apis", "machine learning", "deep learning",
-    "data analysis", "pandas", "numpy", "tensorflow",
-    "pytorch", "power bi", "excel", "tableau",
-    "data structures", "algorithms", "dbms",
-    "operating systems", "computer networks",
-    "oop", "agile", "testing", "communication",
-    "leadership", "problem solving", "figma",
-    "system design", "cloud computing", "devops"
-  ];
-
-  function hasSkill(text, skill) {
-    const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(
-      "(^|[^a-z0-9])" + escaped + "(?=$|[^a-z0-9])",
-      "i"
-    ).test(text);
-  }
-
-  function initMatch() {
-    $("matchWorkspace").innerHTML = `
-      <div class="card">
-        <div class="form-grid">
-          ${area("Resume Text", "matchResume", "",
-            "Paste your resume here")}
-          ${area("Job Description", "matchJob", "",
-            "Paste the job requirements here")}
-        </div>
-        <div class="form-actions">
-          <button class="btn btn-secondary" id="useResume">
-            Use Current Resume
-          </button>
-          <button class="btn" id="analyzeMatch">
-            Analyze Match
-          </button>
-        </div>
-        <div id="matchResult" hidden class="result-panel"></div>
-      </div>`;
-
-    $("useResume").onclick = () => {
-      $("matchResume").value =
-        Object.values(db.resume).filter(Boolean).join("\n");
-      toast("Current resume loaded.");
-    };
-
-    $("analyzeMatch").onclick = () => {
-      const resume = value("matchResume");
-      const job = value("matchJob");
-
-      if (!resume || !job) {
-        toast("Enter both resume and job description.");
-        return;
-      }
-
-      const required = skills.filter((s) => hasSkill(job, s));
-      const matched = required.filter((s) => hasSkill(resume, s));
-      const missing = required.filter((s) => !hasSkill(resume, s));
-
-      const score = required.length
-        ? Math.round(matched.length / required.length * 100)
-        : 0;
-
-      const result = $("matchResult");
-      result.hidden = false;
-
-      if (!required.length) {
-        result.textContent =
-          "No recognized skills found. Add a more detailed job description.";
-        return;
-      }
-
-      result.innerHTML = `
-        <h2>${score}% Keyword Match</h2>
-        <p>${matched.length} of ${required.length}
-          recognized job skills found.</p>
-        <div class="progress-track">
-          <div class="progress-fill" style="width:${score}%"></div>
-        </div>
-        <h3 style="margin-top:18px">Matched Skills</h3>
-        ${matched.length
-          ? matched.map((s) => `<span class="chip">${esc(s)}</span>`).join("")
-          : "<p>No matching skills found.</p>"}
-        <h3 style="margin-top:18px">Missing Keywords</h3>
-        ${missing.length
-          ? missing.map((s) => `<span class="chip">${esc(s)}</span>`).join("")
-          : "<p>No missing recognized keywords.</p>"}
-        <p style="margin-top:16px">
-          Add relevant skills only if you genuinely possess them.
-          This is a keyword estimate, not an employer's ATS score.
-        </p>`;
-    };
-  }
-
-  /* =========================
-     COVER LETTER
-  ========================= */
-
-  function initCover() {
-    $("coverWorkspace").innerHTML = `
-      <div class="card">
-        <form id="coverForm">
-          <div class="form-grid">
-            ${field("Your Name", "c-name", db.resume.name, "text", "required")}
-            ${field("Company", "c-company", "", "text", "required")}
-            ${field("Job Role", "c-role", db.resume.role, "text", "required")}
-            ${field("Hiring Manager (optional)", "c-manager")}
-            ${area("Relevant Skills", "c-skills", db.resume.skills)}
-            ${area("Relevant Project or Experience", "c-project",
-              db.resume.projects)}
-          </div>
-          <div class="form-actions">
-            <button class="btn" type="submit">Generate Letter</button>
-          </div>
-        </form>
-        <div id="coverResult" class="result-panel" hidden></div>
-        <div class="form-actions">
-          <button class="btn btn-secondary" id="copyCover" hidden>
-            Copy Letter
-          </button>
-        </div>
-      </div>`;
-
-    $("coverForm").onsubmit = (e) => {
-      e.preventDefault();
-
-      const name = value("c-name");
-      const company = value("c-company");
-      const role = value("c-role");
-      const manager = value("c-manager") || "Hiring Manager";
-      const skill = value("c-skills");
-      const project = value("c-project");
-
-      const letter = [
-        `Dear ${manager},`,
-        `I am writing to express my interest in the ${role} position at ${company}. I would welcome the opportunity to contribute to your team and develop my professional skills.`,
-        skill
-          ? `My relevant skills include ${skill}. I believe these skills align with the requirements of this role.`
-          : "I am eager to apply my knowledge and learn from your team.",
-        project
-          ? `My relevant project and experience include the following: ${project}`
-          : "",
-        `Thank you for considering my application. I would appreciate the opportunity to discuss my suitability for the position.`,
-        `Kind regards,\n${name}`
-      ].filter(Boolean).join("\n\n");
-
-      $("coverResult").textContent = letter;
-      $("coverResult").hidden = false;
-      $("copyCover").hidden = false;
-    };
-
-    $("copyCover").onclick = () =>
-      copyText($("coverResult").textContent);
-  }
-
-  /* =========================
-     APPLICATION TRACKER
-  ========================= */
-
-  function initApplications() {
-    $("applicationWorkspace").innerHTML = `
-      <div class="card">
-        <h2>Add Application</h2>
-        <form id="applicationForm">
-          <div class="form-grid" style="margin-top:16px">
-            ${field("Company", "a-company", "", "text", "required")}
-            ${field("Job Role", "a-role", "", "text", "required")}
-            ${field("Deadline", "a-deadline", "", "date")}
-            <div class="form-field">
-              <label for="a-status">Status</label>
-              <select id="a-status">
-                ${["Saved", "Applied", "Assessment",
-                  "Interview", "Offer", "Rejected"]
-                  .map((s) => `<option>${s}</option>`).join("")}
-              </select>
-            </div>
-            ${area("Notes / Job Link", "a-notes")}
-          </div>
-          <div class="form-actions">
-            <button class="btn" type="submit">Add Application</button>
-          </div>
-        </form>
-      </div>
-      <div class="section-heading"><h2>Applications</h2></div>
-      <div class="item-list" id="applicationList"></div>`;
-
-    $("applicationForm").onsubmit = (e) => {
-      e.preventDefault();
-
-      db.applications.unshift({
-        id: uid(),
-        company: value("a-company"),
-        role: value("a-role"),
-        deadline: value("a-deadline"),
-        status: value("a-status"),
-        notes: value("a-notes")
-      });
-
-      save();
-      $("applicationForm").reset();
-      renderApplications();
-      toast("Application added.");
-    };
-
-    renderApplications();
-  }
 
   function renderApplications() {
-    const list = $("applicationList");
-    if (!list) return;
+    const d = state.applications.find(
+      (a) => a.id === editingApplication
+    ) || {};
 
-    list.innerHTML = db.applications.length
-      ? db.applications.map((a) => `
-        <div class="card">
-          <h3>${esc(a.company)}</h3>
-          <p>${esc(a.role)}</p>
-          <p>Deadline: ${esc(a.deadline || "Not set")}</p>
-          <p style="white-space:pre-wrap">${esc(a.notes)}</p>
-          <div class="form-actions">
-            <select data-status="${a.id}" style="width:auto">
-              ${["Saved", "Applied", "Assessment",
-                "Interview", "Offer", "Rejected"].map((s) =>
-                `<option ${s === a.status ? "selected" : ""}>${s}</option>`
-              ).join("")}
-            </select>
-            <button class="btn btn-danger btn-small"
-              data-delete-app="${a.id}">Delete</button>
-          </div>
-        </div>`).join("")
-      : "<p>No applications added yet.</p>";
-
-    list.querySelectorAll("[data-status]").forEach((el) => {
-      el.onchange = () => {
-        const a = db.applications.find(
-          (x) => x.id === el.dataset.status
-        );
-        if (a) a.status = el.value;
-        save();
-      };
-    });
-
-    list.querySelectorAll("[data-delete-app]").forEach((el) => {
-      el.onclick = () => {
-        if (!confirm("Delete this application?")) return;
-
-        db.applications = db.applications.filter(
-          (x) => x.id !== el.dataset.deleteApp
-        );
-        save();
-        renderApplications();
-      };
-    });
-  }
-
-  /* =========================
-     PREPARATION PLANNER
-  ========================= */
-
-  function initPlanner() {
-    $("plannerWorkspace").innerHTML = `
+    $("applicationWorkspace").innerHTML = `
       <div class="card">
-        <h2>Add Preparation Task</h2>
-        <form id="taskForm">
-          <div class="form-grid" style="margin-top:16px">
-            ${field("Task", "task-name", "", "text", "required")}
-            ${field("Target Date", "task-date", "", "date")}
+        <h2>${editingApplication ? "Edit Application" : "Add Application"}</h2>
+        <div class="form-grid" style="margin-top:16px">
+          ${field("Company", "aCompany", "Company name", d.company)}
+          ${field("Job Role", "aRole", "Job title", d.role)}
+          ${field("Deadline", "aDeadline", "", d.deadline, "date")}
+          <div class="form-field">
+            <label for="aStatus">Status</label>
+            <select id="aStatus">
+              ${statuses.map((s) => `
+                <option ${d.status === s ? "selected" : ""}>${s}</option>
+              `).join("")}
+            </select>
           </div>
-          <div class="form-actions">
-            <button class="btn" type="submit">Add Task</button>
-            <button class="btn btn-secondary" type="button"
-              id="starterTasks">Add Starter Plan</button>
-          </div>
-        </form>
+          ${area("Notes", "aNotes", "Application details", d.notes)}
+        </div>
+        <div class="form-actions">
+          ${button("Save Application", "save-application")}
+          ${button("Clear", "clear-application", true)}
+        </div>
       </div>
-      <div class="section-heading"><h2>Preparation Progress</h2></div>
-      <div id="taskProgress"></div>
-      <div id="taskList" class="item-list"></div>`;
 
-    $("taskForm").onsubmit = (e) => {
-      e.preventDefault();
-
-      db.tasks.push({
-        id: uid(),
-        name: value("task-name"),
-        date: value("task-date"),
-        done: false
-      });
-
-      save();
-      $("taskForm").reset();
-      renderTasks();
-    };
-
-    $("starterTasks").onclick = () => {
-      const tasks = [
-        "Update resume",
-        "Practice quantitative aptitude",
-        "Revise DBMS fundamentals",
-        "Practice coding questions",
-        "Prepare HR interview answers",
-        "Apply to suitable companies"
-      ];
-
-      tasks.forEach((name) => {
-        if (!db.tasks.some((t) => t.name === name)) {
-          db.tasks.push({ id: uid(), name, date: "", done: false });
-        }
-      });
-
-      save();
-      renderTasks();
-      toast("Starter plan added.");
-    };
-
-    renderTasks();
+      <div class="card" style="margin-top:20px">
+        <h2>Application Records</h2>
+        <div class="item-list">
+          ${state.applications.length
+            ? state.applications.map((a) => `
+              <div class="item-row">
+                <div>
+                  <strong>${escapeHTML(a.company)}</strong>
+                  <p>${escapeHTML(a.role)}</p>
+                  <span class="chip">${escapeHTML(a.status)}</span>
+                  <p>${escapeHTML(a.deadline || "No deadline")}</p>
+                  <p>${escapeHTML(a.notes)}</p>
+                </div>
+                <div class="actions" style="margin:0">
+                  ${button("Edit", "edit-application", true, `data-id="${escapeHTML(a.id)}"`)}
+                  ${button("Delete", "delete-application", true, `data-id="${escapeHTML(a.id)}"`)}
+                </div>
+              </div>
+            `).join("")
+            : "<p>No applications added yet.</p>"}
+        </div>
+      </div>
+    `;
   }
 
-  function renderTasks() {
-    const list = $("taskList");
-    if (!list) return;
+  function saveApplication() {
+    const company = value("aCompany");
+    const role = value("aRole");
 
-    const done = db.tasks.filter((t) => t.done).length;
-    const percent = db.tasks.length
-      ? Math.round(done / db.tasks.length * 100)
-      : 0;
+    if (!company || !role) {
+      toast("Enter company and job role.");
+      return;
+    }
 
-    $("taskProgress").innerHTML = `
-      <p>${done} of ${db.tasks.length} tasks completed · ${percent}%</p>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${percent}%"></div>
-      </div>`;
+    const record = {
+      id: editingApplication || uid(),
+      company,
+      role,
+      deadline: value("aDeadline"),
+      status: value("aStatus"),
+      notes: value("aNotes")
+    };
 
-    list.innerHTML = db.tasks.length
-      ? db.tasks.map((t) => `
-        <div class="item-row">
-          <label style="display:flex;align-items:center;gap:10px">
-            <input type="checkbox" style="width:auto"
-              data-task="${t.id}" ${t.done ? "checked" : ""}>
-            <span style="${t.done ? "text-decoration:line-through" : ""}">
-              ${esc(t.name)}
-            </span>
-          </label>
-          <small>${esc(t.date)}</small>
-          <button class="btn btn-small btn-danger"
-            data-delete-task="${t.id}">Delete</button>
-        </div>`).join("")
-      : "<p>No tasks yet. Add one or use the starter plan.</p>";
+    const index = state.applications.findIndex(
+      (a) => a.id === record.id
+    );
 
-    list.querySelectorAll("[data-task]").forEach((el) => {
-      el.onchange = () => {
-        const t = db.tasks.find((x) => x.id === el.dataset.task);
-        if (t) t.done = el.checked;
-        save();
-        renderTasks();
-      };
-    });
+    if (index >= 0) {
+      state.applications[index] = record;
+    } else {
+      state.applications.push(record);
+    }
 
-    list.querySelectorAll("[data-delete-task]").forEach((el) => {
-      el.onclick = () => {
-        db.tasks = db.tasks.filter(
-          (x) => x.id !== el.dataset.deleteTask
-        );
-        save();
-        renderTasks();
-      };
-    });
+    editingApplication = null;
+    save();
+    renderApplications();
+    toast("Application saved.");
   }
 
-  /* =========================
-     MOCK INTERVIEW
-  ========================= */
+  // =====================================================
+  // MOCK INTERVIEW
+  // =====================================================
 
-  const interviewBank = {
+  const interviewQuestions = {
     HR: [
-      ["Tell me about yourself.", ["education", "skills", "project"]],
-      ["Why should we hire you?", ["skills", "team", "contribute"]],
-      ["Describe a challenge you overcame.", ["challenge", "action", "result"]],
-      ["What is your greatest strength?", ["strength", "example", "team"]],
-      ["Why are you interested in this role?", ["role", "skills", "growth"]]
+      "Tell me about yourself.",
+      "Why should we hire you?",
+      "What are your strengths?",
+      "Describe a challenge you overcame.",
+      "Why do you want this role?",
+      "Describe a situation where you worked in a team."
     ],
-    Python: [
-      ["What is a Python list?", ["ordered", "mutable", "elements"]],
-      ["Explain a dictionary.", ["key", "value"]],
-      ["What is a function?", ["def", "reusable", "return"]],
-      ["What is exception handling?", ["try", "except", "error"]],
-      ["Explain a Python tuple.", ["ordered", "immutable"]]
+    Technical: [
+      "Explain object-oriented programming.",
+      "What is the difference between a primary key and a foreign key?",
+      "Explain the difference between arrays and linked lists.",
+      "What is an API?",
+      "Explain supervised learning.",
+      "What is normalization in DBMS?"
     ],
-    DBMS: [
-      ["What is a primary key?", ["unique", "null", "record"]],
-      ["Explain normalization.", ["redundancy", "table", "dependency"]],
-      ["What is a foreign key?", ["reference", "table", "key"]],
-      ["Explain SQL joins.", ["combine", "table", "condition"]],
-      ["What is a transaction?", ["operations", "commit", "rollback"]]
-    ],
-    OOP: [
-      ["Explain encapsulation.", ["data", "access", "class"]],
-      ["What is inheritance?", ["class", "parent", "child"]],
-      ["Explain polymorphism.", ["behavior", "method", "different"]],
-      ["What is abstraction?", ["details", "interface", "essential"]],
-      ["What is a class?", ["object", "blueprint"]]
+    Projects: [
+      "Explain your most important project.",
+      "What problem does your project solve?",
+      "What was your individual contribution?",
+      "What would you improve in your project?"
     ]
   };
 
-  let interviewSession = null;
-
-  function initInterview() {
+  function renderInterview() {
     $("interviewWorkspace").innerHTML = `
       <div class="card">
         <h2>Interview Practice</h2>
-        <div class="form-field" style="margin-top:16px">
-          <label for="interviewTopic">Interview Category</label>
-          <select id="interviewTopic">
-            ${Object.keys(interviewBank).map(
-              (s) => `<option>${s}</option>`
-            ).join("")}
+        <div class="form-field" style="margin-top:15px">
+          <label for="iCategory">Category</label>
+          <select id="iCategory">
+            <option>HR</option>
+            <option>Technical</option>
+            <option>Projects</option>
           </select>
         </div>
         <div class="form-actions">
-          <button class="btn" id="startInterview">Start Session</button>
+          ${button("Load Questions", "load-interview")}
         </div>
-        <div id="interviewSession"></div>
+        <div id="interviewQuestions" class="item-list"></div>
+        <div id="interviewAnswerArea" hidden>
+          <div class="form-grid" style="margin-top:18px">
+            ${area("Your Answer", "iAnswer", "Type your practice answer")}
+          </div>
+          <div class="form-actions">
+            ${button("Review Answer", "review-interview")}
+          </div>
+          ${result("interviewResult")}
+        </div>
       </div>
-      <div class="section-heading"><h2>Previous Sessions</h2></div>
-      <div class="item-list" id="interviewHistory"></div>`;
+    `;
 
-    $("startInterview").onclick = () => {
-      const topic = value("interviewTopic");
-
-      interviewSession = {
-        topic,
-        questions: [...interviewBank[topic]],
-        index: 0,
-        scores: []
-      };
-
-      renderInterview();
-    };
-
-    renderInterviewHistory();
+    loadInterview();
   }
 
-  function renderInterview() {
-    const s = interviewSession;
-    const el = $("interviewSession");
+  function loadInterview() {
+    const questions = interviewQuestions[value("iCategory")] || [];
 
-    if (!s) return;
+    $("interviewQuestions").innerHTML = questions.map(
+      (q, i) => `
+        <button class="btn btn-secondary"
+          data-action="select-question"
+          data-question="${escapeHTML(q)}"
+          style="justify-content:flex-start;text-align:left">
+          ${i + 1}. ${escapeHTML(q)}
+        </button>
+      `
+    ).join("");
 
-    if (s.index >= s.questions.length) {
-      const score = Math.round(
-        s.scores.reduce((a, b) => a + b, 0) / s.scores.length
-      );
+    $("interviewAnswerArea").hidden = true;
+  }
 
-      db.interviewHistory.unshift({
-        topic: s.topic,
-        score,
-        date: new Date().toLocaleDateString()
-      });
+  let selectedQuestion = "";
 
-      save();
-      renderInterviewHistory();
+  function reviewInterview() {
+    const answer = value("iAnswer");
 
-      el.innerHTML = `
-        <div class="result-panel">
-          <h2>Session Complete</h2>
-          <p>Concept coverage: ${score}%</p>
-          <p>This checks expected keywords, not the full quality of your answer.</p>
-        </div>`;
-
-      interviewSession = null;
+    if (!answer) {
+      toast("Write your answer first.");
       return;
     }
 
-    const [question, concepts] = s.questions[s.index];
+    const words = answer.split(/\s+/).filter(Boolean).length;
+
+    const hasExample = /example|project|when|during|situation/i.test(answer);
+    const hasResult = /result|improved|achieved|learned|success/i.test(answer);
+
+    $("interviewResult").innerHTML = `
+      <h3>Practice Review</h3>
+      <p>Question: ${escapeHTML(selectedQuestion)}</p>
+      <p>Word count: ${words}</p>
+      <p>${words < 25
+        ? "Consider adding more detail."
+        : "Your answer has enough length to develop an explanation."}</p>
+      <p>${hasExample
+        ? "An example-related term was detected."
+        : "Try including a relevant example."}</p>
+      <p>${hasResult
+        ? "A result-related term was detected."
+        : "Where relevant, explain the outcome."}</p>
+      <p>Review for accuracy, clarity and relevance before using this answer.</p>
+    `;
+
+    state.interviewHistory.push({
+      question: selectedQuestion,
+      answer,
+      date: new Date().toISOString()
+    });
+
+    save();
+    toast("Practice answer saved.");
+  }
+
+  // =====================================================
+  // APTITUDE TESTS
+  // =====================================================
+
+  const quiz = [
+    {
+      q: "What is 25% of 240?",
+      options: ["40", "50", "60", "80"],
+      answer: 2,
+      why: "240 × 25 / 100 = 60."
+    },
+    {
+      q: "Find the next number: 2, 4, 8, 16, ?",
+      options: ["20", "24", "30", "32"],
+      answer: 3,
+      why: "Each number is multiplied by 2."
+    },
+    {
+      q: "A car travels 120 km in 2 hours. Find its average speed.",
+      options: ["40 km/h", "60 km/h", "80 km/h", "120 km/h"],
+      answer: 1,
+      why: "Speed = distance / time = 120 / 2."
+    },
+    {
+      q: "Choose the synonym of 'Rapid'.",
+      options: ["Slow", "Fast", "Weak", "Quiet"],
+      answer: 1,
+      why: "Rapid means fast."
+    },
+    {
+      q: "What is the average of 10, 20 and 30?",
+      options: ["15", "20", "25", "30"],
+      answer: 1,
+      why: "(10 + 20 + 30) / 3 = 20."
+    },
+    {
+      q: "Find the odd one out.",
+      options: ["Apple", "Mango", "Carrot", "Banana"],
+      answer: 2,
+      why: "Carrot is a vegetable; the others are fruits."
+    },
+    {
+      q: "If x + 7 = 19, what is x?",
+      options: ["10", "11", "12", "13"],
+      answer: 2,
+      why: "x = 19 - 7 = 12."
+    },
+    {
+      q: "Find the next number: 1, 4, 9, 16, ?",
+      options: ["20", "25", "30", "36"],
+      answer: 1,
+      why: "These are consecutive squares."
+    },
+    {
+      q: "What is 3/4 expressed as a percentage?",
+      options: ["25%", "50%", "75%", "80%"],
+      answer: 2,
+      why: "3 / 4 × 100 = 75%."
+    },
+    {
+      q: "Choose the antonym of 'Expand'.",
+      options: ["Increase", "Contract", "Extend", "Grow"],
+      answer: 1,
+      why: "Contract means become smaller."
+    }
+  ];
+
+  function renderAptitude() {
+    $("aptitudeWorkspace").innerHTML = `
+      <div class="card">
+        <h2>Practice Test</h2>
+        <p>10 questions covering quantitative, logical and verbal aptitude.</p>
+        <div id="quizWorkspace" style="margin-top:18px">
+          ${button("Start Test", "start-quiz")}
+        </div>
+      </div>
+    `;
+  }
+
+  function startQuiz() {
+    quizIndex = 0;
+    quizScore = 0;
+    quizActive = true;
+    showQuizQuestion();
+  }
+
+  function showQuizQuestion() {
+    const el = $("quizWorkspace");
+    if (!el) return;
+
+    if (quizIndex >= quiz.length) {
+      quizActive = false;
+
+      state.quizHistory.push({
+        score: quizScore,
+        total: quiz.length,
+        date: new Date().toISOString()
+      });
+
+      save();
+
+      el.innerHTML = `
+        <h2>Test Completed</h2>
+        <p>Score: ${quizScore} / ${quiz.length}</p>
+        <p>Accuracy: ${Math.round(quizScore / quiz.length * 100)}%</p>
+        <div class="form-actions">
+          ${button("Try Again", "start-quiz")}
+        </div>
+      `;
+      return;
+    }
+
+    const q = quiz[quizIndex];
 
     el.innerHTML = `
+      <p>Question ${quizIndex + 1} of ${quiz.length}</p>
+      <div class="progress-track">
+        <div class="progress-fill"
+          style="width:${quizIndex / quiz.length * 100}%"></div>
+      </div>
+      <h3 style="margin:16px 0">${escapeHTML(q.q)}</h3>
+      <div class="item-list">
+        ${q.options.map((option, i) =>
+          button(
+            `${String.fromCharCode(65 + i)}. ${escapeHTML(option)}`,
+            "quiz-answer",
+            true,
+            `data-index="${i}"`
+          )
+        ).join("")}
+      </div>
+      <div id="quizFeedback"></div>
+    `;
+  }
+
+  function answerQuiz(index) {
+    if (!quizActive) return;
+
+    const q = quiz[quizIndex];
+    const correct = index === q.answer;
+
+    if (correct) quizScore++;
+
+    quizActive = false;
+
+    document.querySelectorAll('[data-action="quiz-answer"]').forEach(
+      (el) => { el.disabled = true; }
+    );
+
+    $("quizFeedback").innerHTML = `
       <div class="result-panel">
-        <small>Question ${s.index + 1} of ${s.questions.length}</small>
-        <h3 style="margin:10px 0">${esc(question)}</h3>
-        <textarea id="interviewAnswer"
-          placeholder="Write your answer here..."></textarea>
+        <strong>${correct ? "Correct!" : "Incorrect"}</strong>
+        <p>Answer: ${escapeHTML(q.options[q.answer])}</p>
+        <p>${escapeHTML(q.why)}</p>
+      </div>
+      <div class="form-actions">
+        ${button(
+          quizIndex === quiz.length - 1 ? "View Results" : "Next Question",
+          "next-quiz"
+        )}
+      </div>
+    `;
+  }
+
+  // =====================================================
+  // COMPANY PACKS
+  // =====================================================
+
+  const companies = {
+    TCS: {
+      focus: "Aptitude, programming fundamentals and communication.",
+      topics: ["Quantitative aptitude", "Logical reasoning", "C / Java / Python", "DBMS", "HR interview"]
+    },
+    Infosys: {
+      focus: "Problem solving, programming and reasoning.",
+      topics: ["Logical reasoning", "Programming basics", "Arrays and strings", "Communication"]
+    },
+    Wipro: {
+      focus: "Aptitude, verbal skills and technical fundamentals.",
+      topics: ["Quantitative aptitude", "Verbal ability", "OOP", "Projects"]
+    },
+    Accenture: {
+      focus: "Technical fundamentals, problem solving and communication.",
+      topics: ["Reasoning", "Pseudocode", "Computer networks", "DBMS", "HR questions"]
+    },
+    Cognizant: {
+      focus: "Programming, databases and interview preparation.",
+      topics: ["SQL", "Programming", "Aptitude", "Project explanation"]
+    }
+  };
+
+  function renderCompanies() {
+    $("companyWorkspace").innerHTML = `
+      <div class="tool-grid">
+        ${Object.keys(companies).map((name) => `
+          <article class="card tool-card">
+            <h2>${name}</h2>
+            <p>${escapeHTML(companies[name].focus)}</p>
+            ${button("Open Pack", "open-company", true, `data-company="${name}"`)}
+          </article>
+        `).join("")}
+      </div>
+      <div id="companyDetail"></div>
+    `;
+  }
+
+  function openCompany(name) {
+    const pack = companies[name];
+    if (!pack) return;
+
+    $("companyDetail").innerHTML = `
+      <div class="card" style="margin-top:20px">
+        <h2>${escapeHTML(name)} Preparation Pack</h2>
+        <p>${escapeHTML(pack.focus)}</p>
+        <ul class="feature-list">
+          ${pack.topics.map((t) => `<li>${escapeHTML(t)}</li>`).join("")}
+        </ul>
+        <p>Suggested study topics. Actual hiring rounds may vary.</p>
         <div class="form-actions">
-          <button class="btn" id="checkInterview">Review Answer</button>
+          ${button("Add Topics to Planner", "company-to-planner", false, `data-company="${name}"`)}
         </div>
-        <div id="interviewFeedback"></div>
-      </div>`;
+      </div>
+    `;
+  }
 
-    $("checkInterview").onclick = () => {
-      const answer = value("interviewAnswer").toLowerCase();
+  // =====================================================
+  // PREPARATION PLANNER
+  // =====================================================
 
-      if (!answer) {
-        toast("Write an answer first.");
+  function renderPlanner() {
+    $("plannerWorkspace").innerHTML = `
+      <div class="card">
+        <h2>Add Preparation Task</h2>
+        <div class="form-grid" style="margin-top:16px">
+          ${field("Task", "taskName", "Revise SQL joins")}
+          ${field("Target Date", "taskDate", "", "", "date")}
+        </div>
+        <div class="form-actions">
+          ${button("Add Task", "add-task")}
+          ${button("Add Starter Plan", "starter-plan", true)}
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Preparation Tasks</h2>
+        <p>${state.tasks.filter((t) => t.done).length} of ${state.tasks.length} completed</p>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${
+            state.tasks.length
+              ? Math.round(state.tasks.filter((t) => t.done).length / state.tasks.length * 100)
+              : 0
+          }%"></div>
+        </div>
+        <div class="item-list">
+          ${state.tasks.length
+            ? state.tasks.map((t) => `
+              <div class="item-row">
+                <label style="display:flex;align-items:center;gap:10px">
+                  <input type="checkbox"
+                    data-task="${escapeHTML(t.id)}"
+                    ${t.done ? "checked" : ""}
+                    style="width:auto">
+                  <span style="${t.done ? "text-decoration:line-through" : ""}">
+                    ${escapeHTML(t.name)}
+                  </span>
+                </label>
+                <div>
+                  <small>${escapeHTML(t.date || "")}</small>
+                  ${button("Delete", "delete-task", true, `data-id="${escapeHTML(t.id)}"`)}
+                </div>
+              </div>
+            `).join("")
+            : "<p>No tasks yet.</p>"}
+        </div>
+      </div>
+    `;
+  }
+
+  function addTask(name, date = "") {
+    state.tasks.push({
+      id: uid(),
+      name,
+      date,
+      done: false
+    });
+  }
+
+  // =====================================================
+  // BUTTON ACTIONS
+  // =====================================================
+
+  const actions = {
+    "save-resume": saveResume,
+
+    "new-resume": () => {
+      editingResume = null;
+      resumeDraft = {};
+      renderResume();
+      toast("New resume created.");
+    },
+
+    "edit-resume": (el) => {
+      const r = state.resumes.find((x) => x.id === el.dataset.id);
+      if (!r) return;
+      editingResume = r.id;
+      resumeDraft = { ...r };
+      renderResume();
+      window.scrollTo({ top: 0 });
+    },
+
+    "delete-resume": (el) => {
+      if (!confirm("Delete this saved resume?")) return;
+      state.resumes = state.resumes.filter((r) => r.id !== el.dataset.id);
+      if (editingResume === el.dataset.id) {
+        editingResume = null;
+      }
+      save();
+      renderVersions();
+      toast("Resume deleted.");
+    },
+
+    "print-resume": () => {
+      updateResumePreview();
+      window.print();
+    },
+
+    "analyze-match": analyzeMatch,
+    "generate-cover": generateCover,
+    "copy-cover": () => copyText($("coverResult").textContent),
+
+    "save-application": saveApplication,
+
+    "clear-application": () => {
+      editingApplication = null;
+      renderApplications();
+    },
+
+    "edit-application": (el) => {
+      editingApplication = el.dataset.id;
+      renderApplications();
+      window.scrollTo({ top: 0 });
+    },
+
+    "delete-application": (el) => {
+      if (!confirm("Delete this application?")) return;
+      state.applications = state.applications.filter(
+        (a) => a.id !== el.dataset.id
+      );
+      if (editingApplication === el.dataset.id) {
+        editingApplication = null;
+      }
+      save();
+      renderApplications();
+      toast("Application deleted.");
+    },
+
+    "load-interview": loadInterview,
+
+    "select-question": (el) => {
+      selectedQuestion = el.dataset.question;
+      $("interviewAnswerArea").hidden = false;
+      $("iAnswer").value = "";
+      $("interviewResult").textContent =
+        "Selected question: " + selectedQuestion;
+      $("iAnswer").focus();
+    },
+
+    "review-interview": reviewInterview,
+    "start-quiz": startQuiz,
+
+    "quiz-answer": (el) => {
+      answerQuiz(Number(el.dataset.index));
+    },
+
+    "next-quiz": () => {
+      quizIndex++;
+      quizActive = true;
+      showQuizQuestion();
+    },
+
+    "open-company": (el) => {
+      openCompany(el.dataset.company);
+    },
+
+    "company-to-planner": (el) => {
+      const pack = companies[el.dataset.company];
+      if (!pack) return;
+
+      pack.topics.forEach((topic) => {
+        addTask(`${el.dataset.company}: ${topic}`);
+      });
+
+      save();
+      toast("Topics added to planner.");
+      navigate("planner");
+    },
+
+    "add-task": () => {
+      const name = value("taskName");
+      if (!name) {
+        toast("Enter a task.");
         return;
       }
 
-      const matched = concepts.filter((c) => answer.includes(c));
-      const missing = concepts.filter((c) => !answer.includes(c));
-      const score = Math.round(matched.length / concepts.length * 100);
+      addTask(name, value("taskDate"));
+      save();
+      renderPlanner();
+      toast("Task added.");
+    },
 
-      s.scores.push(score);
-
-      $("interviewFeedback").innerHTML = `
-        <h3 style="margin-top:16px">Concept coverage: ${score}%</h3>
-        <p>Expected concepts: ${concepts.map(esc).join(", ")}</p>
-        <p>Not detected: ${missing.map(esc).join(", ") || "None"}</p>
-        <div class="form-actions">
-          <button class="btn" id="nextInterview">Continue</button>
-        </div>`;
-
-      $("checkInterview").disabled = true;
-      $("interviewAnswer").disabled = true;
-
-      $("nextInterview").onclick = () => {
-        s.index++;
-        renderInterview();
-      };
-    };
-  }
-
-  function renderInterviewHistory() {
-    $("interviewHistory").innerHTML = db.interviewHistory.length
-      ? db.interviewHistory.map((s) => `
-        <div class="item-row">
-          <strong>${esc(s.topic)}</strong>
-          <span>${s.score}% concept coverage</span>
-          <small>${esc(s.date)}</small>
-        </div>`).join("")
-      : "<p>No completed sessions yet.</p>";
-  }
-
-  /* =========================
-     APTITUDE TESTS
-  ========================= */
-
-  const aptitudeBank = {
-    Quantitative: [
-      ["What is 20% of 250?", ["25", "50", "75", "100"], 1,
-        "250 × 20 / 100 = 50."],
-      ["A train travels 120 km in 2 hours. Speed?", ["40", "50", "60", "80"], 2,
-        "Speed = distance / time = 60 km/h."],
-      ["Average of 10, 20 and 30?", ["15", "20", "25", "30"], 1,
-        "(10 + 20 + 30) / 3 = 20."],
-      ["Simple interest on 1000 at 10% for 2 years?", ["100", "150", "200", "250"], 2,
-        "SI = P × R × T / 100 = 200."],
-      ["If 3x = 27, x equals?", ["6", "8", "9", "12"], 2,
-        "Divide 27 by 3."]
-    ],
-    Logical: [
-      ["Next number: 2, 4, 8, 16, ?", ["20", "24", "30", "32"], 3,
-        "Each number is doubled."],
-      ["Odd one out?", ["Apple", "Mango", "Carrot", "Banana"], 2,
-        "Carrot is a vegetable."],
-      ["Next letter: A, C, E, G, ?", ["H", "I", "J", "K"], 1,
-        "Move forward by two letters."],
-      ["If today is Monday, what is the day after tomorrow?",
-        ["Tuesday", "Wednesday", "Thursday", "Friday"], 1,
-        "Two days after Monday is Wednesday."],
-      ["Next number: 1, 4, 9, 16, ?", ["20", "24", "25", "36"], 2,
-        "These are consecutive square numbers."]
-    ],
-    Verbal: [
-      ["Choose the synonym of rapid.", ["Slow", "Fast", "Late", "Weak"], 1,
-        "Rapid means fast."],
-      ["Choose the opposite of scarce.", ["Rare", "Few", "Abundant", "Small"], 2,
-        "Abundant means plentiful."],
-      ["Choose the correct sentence.",
-        ["She go to college.", "She goes to college.",
-          "She going college.", "She gone college."], 1,
-        "Use goes with she."],
-      ["Choose the correct spelling.",
-        ["Succesful", "Successfull", "Successful", "Sucessful"], 2,
-        "Successful is the correct spelling."],
-      ["He is interested ___ music.", ["on", "at", "in", "for"], 2,
-        "The correct phrase is interested in."]
-    ]
-  };
-
-  let test = null;
-
-  function initAptitude() {
-    $("aptitudeWorkspace").innerHTML = `
-      <div class="card">
-        <h2>Practice Tests</h2>
-        <div class="form-field" style="margin-top:16px">
-          <label for="testTopic">Category</label>
-          <select id="testTopic">
-            ${Object.keys(aptitudeBank).map(
-              (s) => `<option>${s}</option>`
-            ).join("")}
-          </select>
-        </div>
-        <div class="form-actions">
-          <button class="btn" id="startTest">Start Test</button>
-        </div>
-        <div id="testSession"></div>
-      </div>
-      <div class="section-heading"><h2>Test History</h2></div>
-      <div id="testHistory" class="item-list"></div>`;
-
-    $("startTest").onclick = () => {
-      const topic = value("testTopic");
-
-      test = {
-        topic,
-        questions: [...aptitudeBank[topic]],
-        index: 0,
-        correct: 0
-      };
-
-      renderTest();
-    };
-
-    renderTestHistory();
-  }
-
-  function renderTest() {
-    const el = $("testSession");
-    const s = test;
-
-    if (!s) return;
-
-    if (s.index >= s.questions.length) {
-      const percent = Math.round(
-        s.correct / s.questions.length * 100
+    "delete-task": (el) => {
+      state.tasks = state.tasks.filter(
+        (t) => t.id !== el.dataset.id
       );
+      save();
+      renderPlanner();
+      toast("Task deleted.");
+    },
 
-      db.testHistory.unshift({
-        topic: s.topic,
-        score: percent,
-        date: new Date().toLocaleDateString()
-      });
+    "starter-plan": () => {
+      [
+        "Update resume",
+        "Practice 10 aptitude questions",
+        "Revise DBMS fundamentals",
+        "Practice HR interview answers",
+        "Revise programming fundamentals"
+      ].forEach((name) => addTask(name));
 
       save();
-      renderTestHistory();
-
-      el.innerHTML = `
-        <div class="result-panel">
-          <h2>Test Complete</h2>
-          <p>Score: ${s.correct}/${s.questions.length}</p>
-          <h3>${percent}% Accuracy</h3>
-        </div>`;
-
-      test = null;
-      return;
+      renderPlanner();
+      toast("Starter plan added.");
     }
-
-    const [question, options, correct, explanation] =
-      s.questions[s.index];
-
-    el.innerHTML = `
-      <div class="result-panel">
-        <small>Question ${s.index + 1} of ${s.questions.length}</small>
-        <h3 style="margin:10px 0">${esc(question)}</h3>
-        <div class="item-list">
-          ${options.map((o, i) => `
-            <button class="btn btn-secondary"
-              data-answer="${i}">${esc(o)}</button>
-          `).join("")}
-        </div>
-        <div id="testFeedback"></div>
-      </div>`;
-
-    el.querySelectorAll("[data-answer]").forEach((b) => {
-      b.onclick = () => {
-        const right = Number(b.dataset.answer) === correct;
-        if (right) s.correct++;
-
-        el.querySelectorAll("[data-answer]").forEach(
-          (x) => { x.disabled = true; }
-        );
-
-        $("testFeedback").innerHTML = `
-          <h3 style="margin-top:16px">${right ? "Correct!" : "Incorrect"}</h3>
-          <p>Answer: ${esc(options[correct])}</p>
-          <p>${esc(explanation)}</p>
-          <div class="form-actions">
-            <button class="btn" id="nextTest">Continue</button>
-          </div>`;
-
-        $("nextTest").onclick = () => {
-          s.index++;
-          renderTest();
-        };
-      };
-    });
-  }
-
-  function renderTestHistory() {
-    $("testHistory").innerHTML = db.testHistory.length
-      ? db.testHistory.map((t) => `
-        <div class="item-row">
-          <strong>${esc(t.topic)}</strong>
-          <span>${t.score}%</span>
-          <small>${esc(t.date)}</small>
-        </div>`).join("")
-      : "<p>No completed tests yet.</p>";
-  }
-
-  /* =========================
-     COMPANY PACKS
-  ========================= */
-
-  const packs = {
-    TCS: ["Quantitative aptitude", "Logical reasoning",
-      "Programming fundamentals", "HR preparation"],
-    Infosys: ["Quantitative aptitude", "Verbal ability",
-      "Problem solving", "Technical fundamentals"],
-    Wipro: ["Logical reasoning", "Programming",
-      "Communication", "HR preparation"],
-    Accenture: ["Cognitive practice", "Technical fundamentals",
-      "Communication", "Behavioral interviews"],
-    Cognizant: ["Quantitative aptitude", "DBMS",
-      "Programming", "HR preparation"],
-    Capgemini: ["Logical reasoning", "Pseudocode",
-      "OOP", "Communication"],
-    Deloitte: ["Analytical reasoning", "Business awareness",
-      "Communication", "Behavioral interviews"],
-    Amazon: ["Data structures", "Algorithms",
-      "System fundamentals", "Behavioral interviews"]
   };
 
-  function initPacks() {
-    $("companyWorkspace").innerHTML = `
-      <div class="card">
-        <h2>Company Preparation</h2>
-        <div class="form-field" style="margin-top:16px">
-          <label for="packCompany">Select Company</label>
-          <select id="packCompany">
-            ${Object.keys(packs).map(
-              (s) => `<option>${s}</option>`
-            ).join("")}
-          </select>
-        </div>
-        <div id="packContent"></div>
-      </div>`;
+  // =====================================================
+  // GLOBAL EVENT HANDLERS
+  // =====================================================
 
-    $("packCompany").onchange = renderPack;
-    renderPack();
-  }
+  function initialize() {
+    document.addEventListener("click", (event) => {
+      const el = event.target.closest("button, [data-page], [data-action]");
 
-  function renderPack() {
-    const company = value("packCompany");
-    const el = $("packContent");
+      if (!el) return;
 
-    el.innerHTML = `
-      <div class="result-panel">
-        <h3>${esc(company)} Preparation Checklist</h3>
-        <p>Suggested practice topics. Actual hiring rounds may vary.</p>
-        <div class="item-list">
-          ${packs[company].map((topic, i) => {
-            const name = company + " — " + topic;
-            const exists = db.tasks.some((t) => t.name === name);
-            return `
-              <div class="item-row">
-                <strong>${esc(topic)}</strong>
-                <button class="btn btn-small btn-secondary"
-                  data-pack-task="${i}" ${exists ? "disabled" : ""}>
-                  ${exists ? "Added" : "Add to Planner"}
-                </button>
-              </div>`;
-          }).join("")}
-        </div>
-        <div class="form-actions">
-          <button class="btn" data-page="planner">Open Planner</button>
-          <button class="btn btn-secondary" data-page="aptitude">
-            Practice Aptitude
-          </button>
-          <button class="btn btn-secondary" data-page="interview">
-            Practice Interview
-          </button>
-        </div>
-      </div>`;
+      if (el.id === "menuToggle") {
+        event.preventDefault();
+        toggleMenu();
+        return;
+      }
 
-    el.querySelectorAll("[data-pack-task]").forEach((b) => {
-      b.onclick = () => {
-        const name = company + " — " + packs[company][Number(b.dataset.packTask)];
+      if (el.dataset.page) {
+        event.preventDefault();
+        navigate(el.dataset.page);
+        return;
+      }
 
-        if (!db.tasks.some((t) => t.name === name)) {
-          db.tasks.push({ id: uid(), name, date: "", done: false });
+      if (el.dataset.action && actions[el.dataset.action]) {
+        event.preventDefault();
+        actions[el.dataset.action](el);
+      }
+    });
+
+    $("sidebarOverlay")?.addEventListener("click", closeMenu);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
+    });
+
+    document.addEventListener("input", (event) => {
+      if (
+        currentPage === "resume" &&
+        event.target.id?.startsWith("r") &&
+        event.target.closest("#resumeWorkspace")
+      ) {
+        updateResumePreview();
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      const el = event.target;
+
+      if (el.dataset.task) {
+        const task = state.tasks.find(
+          (t) => t.id === el.dataset.task
+        );
+
+        if (task) {
+          task.done = el.checked;
           save();
+          renderPlanner();
         }
+      }
 
-        renderPack();
-        toast("Added to planner.");
-      };
-    });
-  }
-
-  /* =========================
-     NAVIGATION AND INITIALIZATION
-  ========================= */
-
-  function init() {
-    initResume();
-    initMatch();
-    initCover();
-    initApplications();
-    initPlanner();
-    initInterview();
-    initAptitude();
-    initPacks();
-
-    document.addEventListener("click", (e) => {
-      const button = e.target.closest("[data-page]");
-      if (!button) return;
-
-      e.preventDefault();
-      showPage(button.dataset.page);
+      if (el.id === "iCategory") {
+        loadInterview();
+      }
     });
 
-    $("menuToggle").onclick = () => {
-      $("sidebar").classList.toggle("open");
-      $("sidebarOverlay").classList.toggle("open");
-    };
-
-    $("sidebarOverlay").onclick = closeSidebar;
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeSidebar();
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 800) closeMenu();
     });
 
-    window.addEventListener("hashchange", () => {
-      showPage(location.hash.slice(1), false);
-    });
-
-    showPage(location.hash.slice(1) || "dashboard", false);
+    navigate("dashboard");
+    updateStats();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", initialize);
   } else {
-    init();
+    initialize();
   }
 })();
