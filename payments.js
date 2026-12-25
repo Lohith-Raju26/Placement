@@ -8,19 +8,17 @@
       name: "Resume Pro",
       amount: 29
     },
-
     career_studio: {
       name: "Career Studio",
       amount: 49
     },
-
     complete_kit: {
       name: "Complete Kit",
       amount: 99
     }
   };
 
-  const $ = (id) => document.getElementById(id);
+  const $ = id => document.getElementById(id);
 
   let selectedPlan = null;
 
@@ -28,7 +26,11 @@
   const form = $("paymentForm");
   const result = $("paymentResult");
 
-  if (!dialog || !form) return;
+  if (!dialog || !form || !result) return;
+
+  // =====================================
+  // OPEN CHECKOUT
+  // =====================================
 
   function openCheckout(planId) {
     const plan = plans[planId];
@@ -48,35 +50,46 @@
     form.reset();
 
     result.hidden = true;
-    result.textContent = "";
+    result.replaceChildren();
 
     if (!dialog.open) {
       dialog.showModal();
     }
   }
 
-  function closeCheckout() {
-    if (dialog.open) {
-      dialog.close();
-    }
-  }
+  // =====================================
+  // PLAN SELECTION
+  // =====================================
 
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-pay-plan]");
+  window.addEventListener("click", event => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+
+    const button = target.closest("[data-pay-plan]");
 
     if (!button) return;
 
-    event.preventDefault();
+    const planId = button.dataset.payPlan;
 
-    openCheckout(button.dataset.payPlan);
+    if (!plans[planId]) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    openCheckout(planId);
+
+  }, true);
+
+  // =====================================
+  // CLOSE CHECKOUT
+  // =====================================
+
+  $("closePayment")?.addEventListener("click", () => {
+    dialog.close();
   });
 
-  $("closePayment").addEventListener(
-    "click",
-    closeCheckout
-  );
-
-  dialog.addEventListener("click", (event) => {
+  dialog.addEventListener("click", event => {
     if (event.target !== dialog) return;
 
     const rect = dialog.getBoundingClientRect();
@@ -87,12 +100,18 @@
       event.clientY < rect.top ||
       event.clientY > rect.bottom;
 
-    if (outside) {
-      closeCheckout();
-    }
+    if (outside) dialog.close();
   });
 
-  form.addEventListener("submit", (event) => {
+  dialog.addEventListener("close", () => {
+    selectedPlan = null;
+  });
+
+  // =====================================
+  // PAYMENT CONFIRMATION
+  // =====================================
+
+  form.addEventListener("submit", event => {
     event.preventDefault();
 
     if (!selectedPlan) return;
@@ -103,22 +122,47 @@
     const reference =
       $("transactionReference").value.trim();
 
+    result.hidden = false;
+    result.replaceChildren();
+
     if (!customerName || !reference) {
-      result.hidden = false;
       result.textContent =
         "Please enter your name and transaction reference.";
       return;
     }
 
     if (!/^[a-zA-Z0-9-]{6,40}$/.test(reference)) {
-      result.hidden = false;
       result.textContent =
         "Please check your transaction reference.";
       return;
     }
 
+    const heading = document.createElement("strong");
+    heading.textContent = "Payment request prepared";
+
+    const details = document.createElement("p");
+    details.textContent =
+      `${selectedPlan.name} — ₹${selectedPlan.amount}`;
+
+    const referenceText = document.createElement("p");
+    referenceText.textContent =
+      `Reference: ${reference}`;
+
+    result.append(heading, details, referenceText);
+
+    if (OWNER_EMAIL === "YOUR_BUSINESS_EMAIL") {
+      const notice = document.createElement("p");
+
+      notice.textContent =
+        "Payment confirmation is not configured yet. " +
+        "Please do not make a payment at this time.";
+
+      result.appendChild(notice);
+      return;
+    }
+
     const subject =
-      `Placement Studio Payment Confirmation - ${selectedPlan.name}`;
+      `Placement Studio Payment - ${selectedPlan.name}`;
 
     const message = [
       "Placement Studio Payment Confirmation",
@@ -128,41 +172,8 @@
       `Amount: INR ${selectedPlan.amount}`,
       `Transaction reference: ${reference}`,
       "",
-      "Please verify this payment and confirm my purchase."
+      "Please verify my payment."
     ].join("\n");
-
-    result.hidden = false;
-    result.replaceChildren();
-
-    const heading = document.createElement("strong");
-
-    heading.textContent = "Payment request prepared";
-
-    const details = document.createElement("p");
-
-    details.textContent =
-      `Plan: ${selectedPlan.name} | Amount: ₹${selectedPlan.amount}`;
-
-    const referenceText = document.createElement("p");
-
-    referenceText.textContent =
-      `Reference: ${reference}`;
-
-    result.append(heading, details, referenceText);
-
-    if (
-      !OWNER_EMAIL ||
-      OWNER_EMAIL === "YOUR_BUSINESS_EMAIL"
-    ) {
-      const notice = document.createElement("p");
-
-      notice.textContent =
-        "Checkout is not yet accepting confirmation requests. " +
-        "The creator must configure the payment contact email.";
-
-      result.append(notice);
-      return;
-    }
 
     const emailLink = document.createElement("a");
 
@@ -178,8 +189,8 @@
     const note = document.createElement("p");
 
     note.textContent =
-      "Open your email app and send the request. " +
-      "Your payment must be verified manually.";
+      "Send this request using your email app. " +
+      "Payment will be verified manually.";
 
     result.append(emailLink, note);
   });
