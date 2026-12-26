@@ -6,12 +6,10 @@
       name: "Resume Pro",
       amount: 29
     },
-
     career_studio: {
       name: "Career Studio",
       amount: 49
     },
-
     complete_kit: {
       name: "Complete Kit",
       amount: 99
@@ -25,7 +23,6 @@
 
   function showResult(message) {
     const result = $("paymentResult");
-
     result.textContent = message;
     result.hidden = false;
   }
@@ -42,7 +39,6 @@
 
     $("paymentForm").reset();
     $("paymentForm").hidden = false;
-
     $("paymentResult").hidden = true;
     $("paymentResult").textContent = "";
 
@@ -109,12 +105,7 @@
       const client = window.supabaseClient;
 
       if (!client) {
-        showResult(
-          "Account connection is unavailable. " +
-          "Please sign in and try again. " +
-          "Do not send another payment."
-        );
-
+        showResult("Account connection unavailable. Refresh and try again.");
         return;
       }
 
@@ -126,7 +117,6 @@
       submitting = true;
       submitButton.disabled = true;
       submitButton.textContent = "Submitting...";
-
       $("paymentResult").hidden = true;
 
       try {
@@ -136,9 +126,7 @@
         } = await client.auth.getUser();
 
         if (authError || !user) {
-          throw new Error(
-            "Please sign in with Google before submitting."
-          );
+          throw new Error("Please sign in with Google first.");
         }
 
         const { error } = await client
@@ -153,6 +141,7 @@
           });
 
         if (error) {
+          console.error("Payment request error:", error.message);
           throw new Error(
             "Payment request could not be saved. " +
             "Do not pay again. Contact the site owner."
@@ -163,14 +152,11 @@
 
         showResult(
           "Payment request submitted successfully. " +
-          "Your payment is pending manual verification. " +
-          "Premium access has not been activated yet."
+          "Your payment is pending manual verification."
         );
 
       } catch (error) {
-        showResult(
-          error.message || "Unable to submit payment request."
-        );
+        showResult(error.message || "Submission failed.");
 
       } finally {
         submitting = false;
