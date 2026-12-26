@@ -19,10 +19,12 @@
   const $ = (id) => document.getElementById(id);
 
   let selectedPlanId = null;
-  let submitting = false;
 
   function showResult(message) {
     const result = $("paymentResult");
+
+    if (!result) return;
+
     result.textContent = message;
     result.hidden = false;
   }
@@ -30,7 +32,7 @@
   function openCheckout(planId) {
     const plan = plans[planId];
 
-    if (!plan || submitting) return;
+    if (!plan) return;
 
     selectedPlanId = planId;
 
@@ -50,8 +52,6 @@
   }
 
   function closeCheckout() {
-    if (submitting) return;
-
     $("paymentDialog").close();
     selectedPlanId = null;
   }
@@ -74,16 +74,12 @@
       closeCheckout
     );
 
-    dialog.addEventListener("cancel", (event) => {
-      if (submitting) {
-        event.preventDefault();
-      }
+    dialog.addEventListener("close", () => {
+      selectedPlanId = null;
     });
 
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", (event) => {
       event.preventDefault();
-
-      if (submitting) return;
 
       const plan = plans[selectedPlanId];
 
@@ -94,75 +90,20 @@
 
       const customerName = $("customerName").value.trim();
 
-      const transactionReference =
+      const reference =
         $("transactionReference").value.trim();
 
-      if (!customerName || !transactionReference) {
+      if (!customerName || !reference) {
         showResult("Please complete all required fields.");
         return;
       }
 
-      const client = window.supabaseClient;
+      form.hidden = true;
 
-      if (!client) {
-        showResult("Account connection unavailable. Refresh and try again.");
-        return;
-      }
-
-      const submitButton =
-        form.querySelector('button[type="submit"]');
-
-      const originalText = submitButton.textContent;
-
-      submitting = true;
-      submitButton.disabled = true;
-      submitButton.textContent = "Submitting...";
-      $("paymentResult").hidden = true;
-
-      try {
-        const {
-          data: { user },
-          error: authError
-        } = await client.auth.getUser();
-
-        if (authError || !user) {
-          throw new Error("Please sign in with Google first.");
-        }
-
-        const { error } = await client
-          .from("payment_requests")
-          .insert({
-            user_id: user.id,
-            customer_name: customerName,
-            plan_id: selectedPlanId,
-            plan_name: plan.name,
-            amount: plan.amount,
-            transaction_reference: transactionReference
-          });
-
-        if (error) {
-          console.error("Payment request error:", error.message);
-          throw new Error(
-            "Payment request could not be saved. " +
-            "Do not pay again. Contact the site owner."
-          );
-        }
-
-        form.hidden = true;
-
-        showResult(
-          "Payment request submitted successfully. " +
-          "Your payment is pending manual verification."
-        );
-
-      } catch (error) {
-        showResult(error.message || "Submission failed.");
-
-      } finally {
-        submitting = false;
-        submitButton.disabled = false;
-        submitButton.textContent = originalText;
-      }
+      showResult(
+        `Test checkout successful: ${plan.name} — ₹${plan.amount}. ` +
+        "No payment was submitted or verified."
+      );
     });
   }
 
