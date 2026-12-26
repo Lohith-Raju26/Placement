@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +8,34 @@
 
   <title>Placement Studio | Career Workspace</title>
 
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
   <link rel="stylesheet" href="./payments.css?v=1">
 
-  <script src="./app.js?v=5" defer></script>
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    #authArea {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #accountName {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      flex-wrap: wrap;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="./app.js?v=6" defer></script>
+  <script src="./auth.js?v=1" defer></script>
   <script src="./payments.js?v=2" defer></script>
 </head>
 
@@ -86,7 +111,7 @@
 
     <div class="sidebar-footer">
       <span class="status-dot"></span>
-      Placement Studio V5
+      Placement Studio V6
     </div>
 
   </aside>
@@ -98,13 +123,34 @@
     <header class="topbar">
 
       <div class="topbar-left">
-        <button class="menu-toggle" id="menuToggle"
+        <button class="menu-toggle"
+                id="menuToggle"
                 aria-label="Open navigation">☰</button>
 
         <span id="pageTitle">Dashboard</span>
       </div>
 
       <div class="topbar-right">
+
+        <div id="authArea">
+
+          <span id="accountName" hidden></span>
+
+          <button type="button"
+                  class="btn btn-small"
+                  id="googleLogin">
+            Continue with Google
+          </button>
+
+          <button type="button"
+                  class="btn btn-secondary btn-small"
+                  id="googleLogout"
+                  hidden>
+            Sign out
+          </button>
+
+        </div>
+
         <span class="plan-indicator" id="currentPlan">
           Free Plan
         </span>
@@ -112,6 +158,7 @@
         <button class="btn btn-small" data-page="plans">
           View Plans
         </button>
+
       </div>
 
     </header>
@@ -535,8 +582,10 @@
         <h2>Plan Checkout</h2>
       </div>
 
-      <button type="button" id="closePayment"
-              class="payment-close" aria-label="Close checkout">
+      <button type="button"
+              id="closePayment"
+              class="payment-close"
+              aria-label="Close checkout">
         ×
       </button>
 
