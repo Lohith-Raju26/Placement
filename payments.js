@@ -7,7 +7,6 @@
     complete_kit: { name: "Complete Kit", amount: 99 }
   };
 
-  const businessEmail = "payments.to.apps@gmail.com";
   const $ = id => document.getElementById(id);
 
   const dialog = $("paymentDialog");
@@ -17,12 +16,22 @@
   if (!dialog || !form || !result) return;
 
   let selectedPlan = null;
+  let submitting = false;
+
+  function showMessage(message) {
+    result.hidden = false;
+    result.replaceChildren();
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+    result.appendChild(paragraph);
+  }
 
   function openCheckout(planId) {
     const plan = plans[planId];
     if (!plan) return;
 
-    selectedPlan = plan;
+    selectedPlan = { id: planId, ...plan };
 
     $("selectedPlanName").textContent = plan.name;
     $("selectedPlanAmount").textContent = `₹${plan.amount}`;
@@ -36,7 +45,11 @@
     if (qrSection) qrSection.hidden = false;
 
     const submit = form.querySelector('[type="submit"]');
-    if (submit) submit.textContent = "Send Payment Request";
+
+    if (submit) {
+      submit.textContent = "Submit Payment Request";
+      submit.disabled = false;
+    }
 
     if (!dialog.open) dialog.showModal();
   }
@@ -45,6 +58,7 @@
     if (!(event.target instanceof Element)) return;
 
     const button = event.target.closest("[data-pay-plan]");
+
     if (!button || !plans[button.dataset.payPlan]) return;
 
     event.preventDefault();
@@ -61,53 +75,80 @@
     selectedPlan = null;
   });
 
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!selectedPlan) return;
+    if (!selectedPlan || submitting) return;
 
     const name = $("customerName").value.trim();
     const reference = $("transactionReference").value.trim();
 
-    if (!name || !reference) return;
+    if (!name || !reference) {
+      showMessage("Please enter your name and transaction reference.");
+      return;
+    }
 
-    const subject = `Payment Request - ${selectedPlan.name}`;
+    const client = window.supabaseClient;
 
-    const body = [
-      "Placement Studio Payment Request",
-      "",
-      `Customer name: ${name}`,
-      `Selected plan: ${selectedPlan.name}`,
-      `Amount: INR ${selectedPlan.amount}`,
-      `UPI transaction reference: ${reference}`,
-      "",
-      "Please verify my payment and activate my plan."
-    ].join("\n");
+    if (!client) {
+      showMessage("Payment submission is not connected yet. Please try again later.");
+      return;
+    }
 
-    const mailto =
-      `mailto:${businessEmail}` +
-      `?subject=${encodeURIComponent(subject)}` +
-      `&body=${encodeURIComponent(body)}`;
+    const submit = form.querySelector('[type="submit"]');
 
-    result.hidden = false;
-    result.replaceChildren();
+    submitting = true;
 
-    const message = document.createElement("p");
-    message.textContent =
-      "Your request is ready. Send the email from your email app. " +
-      "Your plan will be activated after payment verification.";
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = "Submitting...";
+    }
 
-    const link = document.createElement("a");
-    link.href = mailto;
-    link.className = "btn";
-    link.textContent = "Open Email App";
+    try {
+      const { data: auth, error: authError } =
+        await client.auth.getUser();
 
-    const fallback = document.createElement("p");
-    fallback.textContent =
-      `If your email app does not open, email ${businessEmail} ` +
-      `with your name, selected plan and transaction reference.`;
+      if (authError || !auth.user) {
+        showMessage("Please log in with Google before submitting.");
+        return;
+      }
 
-    result.append(message, link, fallback);
-    window.location.href = mailto;
+      const { error } = await client
+        .from("payment_requests")
+        .insert({
+          user_id: auth.user.id,
+          customer_name: name,
+          plan_id: selectedPlan.id,
+          plan_name: selectedPlan.name,
+          amount: selectedPlan.amount,
+          transaction_reference: reference
+        });
+
+      if (error) throw error;
+
+      form.hidden = true;
+
+      showMessage(
+        "Payment request submitted successfully! " +
+        "Your payment is pending verification. " +
+        "Premium access will be activated after approval."
+      );
+
+    } catch (error) {
+      console.error("Payment request failed:", error);
+
+      showMessage(
+        "Your request could not be submitted. " +
+        "Please try again. Do not make another payment."
+      );
+
+    } finally {
+      submitting = false;
+
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = "Submit Payment Request";
+      }
+    }
   });
 })();
