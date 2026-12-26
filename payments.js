@@ -30,23 +30,30 @@
     form.hidden = false;
 
     const qrSection = dialog.querySelector(".qr-section");
-    if (qrSection) qrSection.hidden = false;
+
+    if (qrSection) {
+      qrSection.hidden = false;
+    }
 
     result.hidden = true;
     result.replaceChildren();
 
     const submit = form.querySelector('[type="submit"]');
+
     if (submit) {
-      submit.textContent = "Test Confirmation";
+      submit.textContent = "I Have Paid";
     }
 
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+    }
   }
 
   window.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
 
     const button = event.target.closest("[data-pay-plan]");
+
     if (!button || !plans[button.dataset.payPlan]) return;
 
     event.preventDefault();
@@ -65,12 +72,14 @@
 
   form.addEventListener("submit", event => {
     event.preventDefault();
+
     if (!selectedPlan) return;
 
     result.hidden = false;
+
     result.textContent =
-      `Checkout test successful: ${selectedPlan.name} ` +
-      `— ₹${selectedPlan.amount}. ` +
-      `No payment was submitted or verified.`;
+      `Payment for ${selectedPlan.name} — ` +
+      `₹${selectedPlan.amount} requires manual verification. ` +
+      `Premium access has not been activated yet.`;
   });
 })();
