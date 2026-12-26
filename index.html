@@ -34,8 +34,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./app.js?v=6" defer></script>
-  <script src="./auth.js?v=1" defer></script>
-  <script src="./payments.js?v=4" defer></script>
+  <script src="./auth.js?v=2" defer></script>
+  <script src="./payments.js?v=5" defer></script>
 </head>
 
 <body>
@@ -638,15 +638,13 @@
 
     <div class="qr-section">
 
-      <h3>Scan to Pay</h3>
+      <h3>Payment QR</h3>
 
-      <p>Use PhonePe or another supported UPI app.</p>
+      <p>Checkout testing only. Do not send real money yet.</p>
 
       <img src="./phonepe-qr.webp"
            alt="Placement Studio payment QR code"
            class="payment-qr">
-
-      <p>Enter the exact amount shown above.</p>
 
     </div>
 
@@ -672,14 +670,14 @@
 
         <input id="transactionReference"
                type="text"
-               placeholder="Enter transaction reference number"
+               placeholder="Enter test reference"
                maxlength="40"
                required>
 
       </div>
 
       <p class="payment-note">
-        Enter only your transaction reference.
+        Use a test reference for now.
         Never share your UPI PIN or OTP.
       </p>
 
