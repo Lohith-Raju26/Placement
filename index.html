@@ -8,7 +8,7 @@
   <title>Placement Studio | Career Workspace</title>
 
   <link rel="stylesheet" href="./style.css?v=6">
-  <link rel="stylesheet" href="./payments.css?v=1">
+  <link rel="stylesheet" href="./payments.css?v=2">
 
   <style>
     [hidden] {
@@ -35,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./app.js?v=6" defer></script>
   <script src="./auth.js?v=1" defer></script>
-  <script src="./payments.js?v=3" defer></script>
+  <script src="./payments.js?v=4" defer></script>
 </head>
 
 <body>
@@ -518,9 +518,9 @@
         </div>
 
         <p class="notice">
-          Pay using the QR code, then email your transaction reference.
-          Premium access is subject to manual verification.
-          Automatic premium activation is not available yet.
+          Payment checkout is currently being tested.
+          Please do not send real payments until checkout
+          and premium activation are ready.
         </p>
 
       </section>
@@ -684,12 +684,15 @@
       </p>
 
       <button type="submit" class="btn payment-submit">
-        Prepare Payment Confirmation
+        Submit Payment Request
       </button>
 
     </form>
 
-    <div id="paymentResult" class="payment-result" hidden></div>
+    <div id="paymentResult"
+         class="payment-result"
+         role="status"
+         hidden></div>
 
   </div>
 
