@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,7 +35,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./app.js?v=6" defer></script>
   <script src="./auth.js?v=1" defer></script>
-  <script src="./payments.js?v=2" defer></script>
+  <script src="./payments.js?v=3" defer></script>
 </head>
 
 <body>
@@ -123,11 +122,13 @@
     <header class="topbar">
 
       <div class="topbar-left">
+
         <button class="menu-toggle"
                 id="menuToggle"
                 aria-label="Open navigation">☰</button>
 
         <span id="pageTitle">Dashboard</span>
+
       </div>
 
       <div class="topbar-right">
@@ -170,6 +171,7 @@
       <section class="page" id="dashboard">
 
         <div class="hero">
+
           <div class="eyebrow">PLACEMENT WORKSPACE</div>
 
           <h1>Your career starts here.</h1>
@@ -181,6 +183,7 @@
           </p>
 
           <div class="actions">
+
             <button class="btn" data-page="resume">
               Build Resume →
             </button>
@@ -189,7 +192,9 @@
                     data-page="applications">
               Applications
             </button>
+
           </div>
+
         </div>
 
         <div class="section-heading">
@@ -301,83 +306,107 @@
       <!-- RESUME -->
 
       <section class="page" id="resume" hidden>
+
         <div class="page-heading">
           <div class="eyebrow">RESUME CENTER</div>
           <h1>Resume Studio</h1>
           <p>Create and manage your professional resume.</p>
         </div>
+
         <div id="resumeWorkspace"></div>
+
       </section>
 
       <!-- JOB MATCH -->
 
       <section class="page" id="job-match" hidden>
+
         <div class="page-heading">
           <div class="eyebrow">RESUME CENTER</div>
           <h1>Job Match Engine</h1>
           <p>Compare resume content with job requirements.</p>
         </div>
+
         <div id="matchWorkspace"></div>
+
       </section>
 
       <!-- COVER LETTER -->
 
       <section class="page" id="cover-letter" hidden>
+
         <div class="page-heading">
           <h1>Cover Letter Studio</h1>
           <p>Prepare a professional, role-specific letter.</p>
         </div>
+
         <div id="coverWorkspace"></div>
+
       </section>
 
       <!-- APPLICATIONS -->
 
       <section class="page" id="applications" hidden>
+
         <div class="page-heading">
           <h1>Application Tracker</h1>
           <p>Manage your placement applications.</p>
         </div>
+
         <div id="applicationWorkspace"></div>
+
       </section>
 
       <!-- INTERVIEW -->
 
       <section class="page" id="interview" hidden>
+
         <div class="page-heading">
           <h1>Mock Interview</h1>
           <p>Practice and review interview answers.</p>
         </div>
+
         <div id="interviewWorkspace"></div>
+
       </section>
 
       <!-- APTITUDE -->
 
       <section class="page" id="aptitude" hidden>
+
         <div class="page-heading">
           <h1>Aptitude Tests</h1>
           <p>Practice quantitative, logical and verbal skills.</p>
         </div>
+
         <div id="aptitudeWorkspace"></div>
+
       </section>
 
       <!-- COMPANY PACKS -->
 
       <section class="page" id="company-packs" hidden>
+
         <div class="page-heading">
           <h1>Company Preparation Packs</h1>
           <p>Company-focused placement preparation.</p>
         </div>
+
         <div id="companyWorkspace"></div>
+
       </section>
 
       <!-- PLANNER -->
 
       <section class="page" id="planner" hidden>
+
         <div class="page-heading">
           <h1>Preparation Planner</h1>
           <p>Plan your daily placement preparation.</p>
         </div>
+
         <div id="plannerWorkspace"></div>
+
       </section>
 
       <!-- PLANS -->
@@ -489,9 +518,9 @@
         </div>
 
         <p class="notice">
-          Premium features and payment verification
-          are still being developed. Please do not
-          make a payment yet.
+          Pay using the QR code, then email your transaction reference.
+          Premium access is subject to manual verification.
+          Automatic premium activation is not available yet.
         </p>
 
       </section>
@@ -559,10 +588,13 @@
     </div>
 
     <footer class="main-footer">
+
       <span>© Placement Studio</span>
+
       <button class="footer-link" data-page="creator">
         About Creator
       </button>
+
     </footer>
 
   </main>
@@ -621,15 +653,19 @@
     <form id="paymentForm">
 
       <div class="form-field">
+
         <label for="customerName">Customer Name</label>
+
         <input id="customerName"
                type="text"
                placeholder="Enter your name"
                maxlength="100"
                required>
+
       </div>
 
       <div class="form-field">
+
         <label for="transactionReference">
           UPI Transaction Reference
         </label>
@@ -639,6 +675,7 @@
                placeholder="Enter transaction reference number"
                maxlength="40"
                required>
+
       </div>
 
       <p class="payment-note">
