@@ -2,153 +2,191 @@
   "use strict";
 
   const plans = {
-    resume_pro: { name: "Resume Pro", amount: 29 },
-    career_studio: { name: "Career Studio", amount: 49 },
-    complete_kit: { name: "Complete Kit", amount: 99 }
+    resume_pro: {
+      name: "Resume Pro",
+      amount: 29
+    },
+
+    career_studio: {
+      name: "Career Studio",
+      amount: 49
+    },
+
+    complete_kit: {
+      name: "Complete Kit",
+      amount: 99
+    }
   };
 
-  const $ = id => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
 
-  const dialog = $("paymentDialog");
-  const form = $("paymentForm");
-  const result = $("paymentResult");
-
-  if (!dialog || !form || !result) return;
-
-  let selectedPlan = null;
+  let selectedPlanId = null;
   let submitting = false;
 
-  function showMessage(message) {
-    result.hidden = false;
-    result.replaceChildren();
+  function showResult(message) {
+    const result = $("paymentResult");
 
-    const paragraph = document.createElement("p");
-    paragraph.textContent = message;
-    result.appendChild(paragraph);
+    result.textContent = message;
+    result.hidden = false;
   }
 
   function openCheckout(planId) {
     const plan = plans[planId];
-    if (!plan) return;
 
-    selectedPlan = { id: planId, ...plan };
+    if (!plan || submitting) return;
+
+    selectedPlanId = planId;
 
     $("selectedPlanName").textContent = plan.name;
     $("selectedPlanAmount").textContent = `₹${plan.amount}`;
 
-    form.reset();
-    form.hidden = false;
-    result.hidden = true;
-    result.replaceChildren();
+    $("paymentForm").reset();
+    $("paymentForm").hidden = false;
 
-    const qrSection = dialog.querySelector(".qr-section");
-    if (qrSection) qrSection.hidden = false;
+    $("paymentResult").hidden = true;
+    $("paymentResult").textContent = "";
 
-    const submit = form.querySelector('[type="submit"]');
+    const dialog = $("paymentDialog");
 
-    if (submit) {
-      submit.textContent = "Submit Payment Request";
-      submit.disabled = false;
+    if (!dialog.open) {
+      dialog.showModal();
     }
-
-    if (!dialog.open) dialog.showModal();
   }
 
-  window.addEventListener("click", event => {
-    if (!(event.target instanceof Element)) return;
+  function closeCheckout() {
+    if (submitting) return;
 
-    const button = event.target.closest("[data-pay-plan]");
+    $("paymentDialog").close();
+    selectedPlanId = null;
+  }
 
-    if (!button || !plans[button.dataset.payPlan]) return;
+  function initializePayments() {
+    const dialog = $("paymentDialog");
+    const form = $("paymentForm");
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    if (!dialog || !form) return;
 
-    openCheckout(button.dataset.payPlan);
-  }, true);
+    document.querySelectorAll("[data-pay-plan]")
+      .forEach((button) => {
+        button.addEventListener("click", () => {
+          openCheckout(button.dataset.payPlan);
+        });
+      });
 
-  $("closePayment")?.addEventListener("click", () => {
-    dialog.close();
-  });
+    $("closePayment").addEventListener(
+      "click",
+      closeCheckout
+    );
 
-  dialog.addEventListener("close", () => {
-    selectedPlan = null;
-  });
+    dialog.addEventListener("cancel", (event) => {
+      if (submitting) {
+        event.preventDefault();
+      }
+    });
 
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-    if (!selectedPlan || submitting) return;
+      if (submitting) return;
 
-    const name = $("customerName").value.trim();
-    const reference = $("transactionReference").value.trim();
+      const plan = plans[selectedPlanId];
 
-    if (!name || !reference) {
-      showMessage("Please enter your name and transaction reference.");
-      return;
-    }
-
-    const client = window.supabaseClient;
-
-    if (!client) {
-      showMessage("Payment submission is not connected yet. Please try again later.");
-      return;
-    }
-
-    const submit = form.querySelector('[type="submit"]');
-
-    submitting = true;
-
-    if (submit) {
-      submit.disabled = true;
-      submit.textContent = "Submitting...";
-    }
-
-    try {
-      const { data: auth, error: authError } =
-        await client.auth.getUser();
-
-      if (authError || !auth.user) {
-        showMessage("Please log in with Google before submitting.");
+      if (!plan) {
+        showResult("Please select a plan first.");
         return;
       }
 
-      const { error } = await client
-        .from("payment_requests")
-        .insert({
-          user_id: auth.user.id,
-          customer_name: name,
-          plan_id: selectedPlan.id,
-          plan_name: selectedPlan.name,
-          amount: selectedPlan.amount,
-          transaction_reference: reference
-        });
+      const customerName = $("customerName").value.trim();
 
-      if (error) throw error;
+      const transactionReference =
+        $("transactionReference").value.trim();
 
-      form.hidden = true;
-
-      showMessage(
-        "Payment request submitted successfully! " +
-        "Your payment is pending verification. " +
-        "Premium access will be activated after approval."
-      );
-
-    } catch (error) {
-      console.error("Payment request failed:", error);
-
-      showMessage(
-        "Your request could not be submitted. " +
-        "Please try again. Do not make another payment."
-      );
-
-    } finally {
-      submitting = false;
-
-      if (submit) {
-        submit.disabled = false;
-        submit.textContent = "Submit Payment Request";
+      if (!customerName || !transactionReference) {
+        showResult("Please complete all required fields.");
+        return;
       }
-    }
-  });
+
+      const client = window.supabaseClient;
+
+      if (!client) {
+        showResult(
+          "Account connection is unavailable. " +
+          "Please sign in and try again. " +
+          "Do not send another payment."
+        );
+
+        return;
+      }
+
+      const submitButton =
+        form.querySelector('button[type="submit"]');
+
+      const originalText = submitButton.textContent;
+
+      submitting = true;
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+
+      $("paymentResult").hidden = true;
+
+      try {
+        const {
+          data: { user },
+          error: authError
+        } = await client.auth.getUser();
+
+        if (authError || !user) {
+          throw new Error(
+            "Please sign in with Google before submitting."
+          );
+        }
+
+        const { error } = await client
+          .from("payment_requests")
+          .insert({
+            user_id: user.id,
+            customer_name: customerName,
+            plan_id: selectedPlanId,
+            plan_name: plan.name,
+            amount: plan.amount,
+            transaction_reference: transactionReference
+          });
+
+        if (error) {
+          throw new Error(
+            "Payment request could not be saved. " +
+            "Do not pay again. Contact the site owner."
+          );
+        }
+
+        form.hidden = true;
+
+        showResult(
+          "Payment request submitted successfully. " +
+          "Your payment is pending manual verification. " +
+          "Premium access has not been activated yet."
+        );
+
+      } catch (error) {
+        showResult(
+          error.message || "Unable to submit payment request."
+        );
+
+      } finally {
+        submitting = false;
+        submitButton.disabled = false;
+        submitButton.textContent = originalText;
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initializePayments
+    );
+  } else {
+    initializePayments();
+  }
+
 })();
