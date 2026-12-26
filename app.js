@@ -1,6 +1,10 @@
 (() => {
   "use strict";
 
+  // SUPABASE CONFIGURATION
+  const SUPABASE_URL = "https://gbmavjitcczyguquqgrl.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Pk1FgM-KtkA2sX28o--v8w_4GXuW-Sf";
+
   const $ = (id) => document.getElementById(id);
   const STORAGE_KEY = "placement-studio-v4";
 
