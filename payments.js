@@ -7,6 +7,7 @@
     complete_kit: { name: "Complete Kit", amount: 99 }
   };
 
+  const businessEmail = "payments.to.apps@gmail.com";
   const $ = id => document.getElementById(id);
 
   const dialog = $("paymentDialog");
@@ -28,32 +29,22 @@
 
     form.reset();
     form.hidden = false;
-
-    const qrSection = dialog.querySelector(".qr-section");
-
-    if (qrSection) {
-      qrSection.hidden = false;
-    }
-
     result.hidden = true;
     result.replaceChildren();
 
+    const qrSection = dialog.querySelector(".qr-section");
+    if (qrSection) qrSection.hidden = false;
+
     const submit = form.querySelector('[type="submit"]');
+    if (submit) submit.textContent = "Send Payment Request";
 
-    if (submit) {
-      submit.textContent = "I Have Paid";
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
+    if (!dialog.open) dialog.showModal();
   }
 
   window.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
 
     const button = event.target.closest("[data-pay-plan]");
-
     if (!button || !plans[button.dataset.payPlan]) return;
 
     event.preventDefault();
@@ -75,11 +66,48 @@
 
     if (!selectedPlan) return;
 
-    result.hidden = false;
+    const name = $("customerName").value.trim();
+    const reference = $("transactionReference").value.trim();
 
-    result.textContent =
-      `Payment for ${selectedPlan.name} — ` +
-      `₹${selectedPlan.amount} requires manual verification. ` +
-      `Premium access has not been activated yet.`;
+    if (!name || !reference) return;
+
+    const subject = `Payment Request - ${selectedPlan.name}`;
+
+    const body = [
+      "Placement Studio Payment Request",
+      "",
+      `Customer name: ${name}`,
+      `Selected plan: ${selectedPlan.name}`,
+      `Amount: INR ${selectedPlan.amount}`,
+      `UPI transaction reference: ${reference}`,
+      "",
+      "Please verify my payment and activate my plan."
+    ].join("\n");
+
+    const mailto =
+      `mailto:${businessEmail}` +
+      `?subject=${encodeURIComponent(subject)}` +
+      `&body=${encodeURIComponent(body)}`;
+
+    result.hidden = false;
+    result.replaceChildren();
+
+    const message = document.createElement("p");
+    message.textContent =
+      "Your request is ready. Send the email from your email app. " +
+      "Your plan will be activated after payment verification.";
+
+    const link = document.createElement("a");
+    link.href = mailto;
+    link.className = "btn";
+    link.textContent = "Open Email App";
+
+    const fallback = document.createElement("p");
+    fallback.textContent =
+      `If your email app does not open, email ${businessEmail} ` +
+      `with your name, selected plan and transaction reference.`;
+
+    result.append(message, link, fallback);
+    window.location.href = mailto;
   });
 })();
